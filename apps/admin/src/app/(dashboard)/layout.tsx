@@ -6,7 +6,7 @@ import { isAuthenticated, logout } from '@/lib/auth'
 import {
   LayoutDashboard, Users, TrendingUp, Building2, MapPin, FolderKanban,
   Calculator, UserCheck, FileText, Bell, CalendarDays, CheckSquare,
-  Settings, LogOut, Menu, X, ChevronDown, BarChart2
+  Settings, LogOut, Menu, X, ChevronDown, BarChart2, Landmark
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { href: '/projects',       label: 'প্রজেক্ট',        icon: FolderKanban,    permission: 'projects:read' },
   { href: '/accounting',     label: 'হিসাব',           icon: Calculator,      permission: 'accounting:read' },
   { href: '/hr',             label: 'এইচআর',           icon: UserCheck,       permission: 'employees:read' },
+  { href: '/loans',          label: 'ঋণ',              icon: Landmark,        permission: 'loans:read' },
   { href: '/documents',      label: 'দলিলপত্র',        icon: FileText,        permission: 'documents:read' },
   { href: '/meetings',       label: 'সভা',             icon: CalendarDays,    permission: 'meetings:read' },
   { href: '/notifications',  label: 'বিজ্ঞপ্তি',      icon: Bell,            permission: 'notifications:read' },
