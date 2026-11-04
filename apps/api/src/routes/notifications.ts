@@ -1,8 +1,40 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import { authenticate } from '../middleware/auth'
 import { sendSuccess, sendPaginated } from '../utils/response'
+import { registerSSEClient, unregisterSSEClient } from '../utils/notify'
 
 export async function notificationRoutes(fastify: FastifyInstance): Promise<void> {
+
+  // GET /api/notifications/stream  — SSE real-time stream
+  fastify.get('/stream', { preHandler: [authenticate] },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const userId = req.user.sub
+
+      reply.raw.setHeader('Content-Type', 'text/event-stream')
+      reply.raw.setHeader('Cache-Control', 'no-cache')
+      reply.raw.setHeader('Connection', 'keep-alive')
+      reply.raw.setHeader('X-Accel-Buffering', 'no')
+      reply.raw.flushHeaders()
+
+      // Send initial "connected" event
+      reply.raw.write(`data: ${JSON.stringify({ type: 'connected', userId })}\n\n`)
+
+      registerSSEClient(userId, reply)
+
+      // Heartbeat every 30s to keep connection alive
+      const heartbeat = setInterval(() => {
+        try { reply.raw.write(': heartbeat\n\n') } catch { clearInterval(heartbeat) }
+      }, 30_000)
+
+      req.socket.on('close', () => {
+        clearInterval(heartbeat)
+        unregisterSSEClient(userId, reply)
+      })
+
+      // Keep connection open — do not call reply.send()
+      await new Promise<void>(resolve => req.socket.once('close', resolve))
+    }
+  )
 
   // GET /api/notifications
   fastify.get('/', { preHandler: [authenticate] },

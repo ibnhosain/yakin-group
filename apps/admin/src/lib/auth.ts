@@ -25,3 +25,8 @@ export function isAuthenticated(): boolean {
   if (typeof window === 'undefined') return false
   return !!localStorage.getItem('yakin_access_token')
 }
+
+export function getToken(): string | null {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem('yakin_access_token')
+}

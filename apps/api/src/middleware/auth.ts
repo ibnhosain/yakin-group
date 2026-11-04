@@ -8,12 +8,15 @@ declare module 'fastify' {
 }
 
 export async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  // Allow token via query param for SSE (EventSource doesn't support custom headers)
+  const queryToken = (request.query as Record<string, string>)?.token
   const authHeader = request.headers.authorization
-  if (!authHeader?.startsWith('Bearer ')) {
+  const token = queryToken ?? (authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null)
+
+  if (!token) {
     reply.code(401).send({ success: false, message: 'Unauthorized', messageBn: 'অনুমোদিত নয়' })
     return
   }
-  const token = authHeader.slice(7)
   try {
     const payload = verifyAccessToken(token)
     request.user = payload

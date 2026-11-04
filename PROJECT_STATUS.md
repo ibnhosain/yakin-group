@@ -1,7 +1,7 @@
 # Yakin Group — Project Status & Handoff
 
 > এই ফাইল প্রতিটি কাজের শেষে আপডেট করতে হবে।  
-> Last updated: 2026-11-04 (session 3)
+> Last updated: 2026-11-04 (session 4 — সব কাজ সম্পন্ন)
 
 ---
 
@@ -126,6 +126,12 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 - [x] `PATCH /api/investors/:id` — ✅ done
 - [x] `PATCH /api/hr/employees/:id` — ✅ done
 - [x] `PATCH /api/businesses/:id` — ✅ done (includes status change)
+- [x] `GET /api/accounting/profit-loss?from=&to=` ✅
+- [x] `GET /api/accounting/balance-sheet` ✅
+- [x] `GET/POST /api/hr/leave-types` ✅
+- [x] `GET/POST /api/hr/leave-requests` + `PATCH /:id` ✅
+- [x] `GET/POST /api/hr/payroll` + `/pay` + `/cancel` ✅
+- [x] `GET /api/notifications/stream` — SSE real-time ✅
 - [ ] `GET /api/accounting/journal-entries/:id` — single entry detail
 - [x] `PATCH /api/members/:id` — member update route fixed ($transaction for user+member fields) ✅
 - [x] `POST /api/projects/:id/tasks` + `PATCH /:id/tasks/:taskId` ✅
@@ -156,20 +162,24 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 - [ ] Excel export — accounting ledger, trial balance
 - [ ] Print-friendly views
 
-#### 5. Advanced Accounting
-- [ ] Ledger view per account (account-wise transaction history)
-- [ ] Profit & Loss statement page
-- [ ] Balance Sheet page
+#### 5. Advanced Accounting ✅
+- [x] Ledger view per account (account-wise transaction history)
+- [x] Profit & Loss statement page (with date range filter)
+- [x] Balance Sheet page (assets / liabilities+equity)
 - [ ] Cash Flow statement
 
-#### 6. HR Module
-- [ ] Monthly payroll processing (salary sheet)
-- [ ] Leave management (apply/approve)
+#### 6. HR Module ✅
+- [x] Monthly payroll processing (salary sheet — generate, pay, cancel)
+- [x] Leave management (apply/approve/reject)
 - [ ] Attendance bulk import
 
-#### 7. Notifications
-- [ ] Email notifications (nodemailer/Resend)
-- [ ] Real-time notifications (WebSocket বা SSE)
+#### 7. Notifications ✅
+- [ ] Email notifications (nodemailer/Resend) — infrastructure ready, needs SMTP config
+- [x] Real-time notifications (SSE — /api/notifications/stream)
+
+#### 8. Reports ✅
+- [x] Member list — print + CSV export
+- [x] Payroll sheet — print + CSV export (UTF-8 BOM for Excel)
 
 ---
 
