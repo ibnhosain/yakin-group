@@ -4,7 +4,9 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatTaka, formatDate, getStatusLabelBn } from '@yakin/utils'
-import { ArrowLeft, User, Phone, Mail, MapPin, Shield, Loader2, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, User, Phone, Shield, Loader2, AlertTriangle, Edit2, X, Check } from 'lucide-react'
+
+const inputCls = 'w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30 focus:border-[#0f2d5e] font-bengali'
 import Link from 'next/link'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -31,6 +33,9 @@ export default function MemberDetailPage() {
   const qc = useQueryClient()
   const [statusNote, setStatusNote] = useState('')
   const [showStatusModal, setShowStatusModal] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [editForm, setEditForm] = useState<Record<string, string>>({})
+  const [editError, setEditError] = useState('')
 
   const { data: raw, isLoading } = useQuery({
     queryKey: ['member', id],
@@ -46,6 +51,27 @@ export default function MemberDetailPage() {
       setStatusNote('')
     },
   })
+
+  const editMutation = useMutation({
+    mutationFn: (data: Record<string, string>) => api.patch(`/api/members/${id}`, data),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['member', id] }); setEditing(false); setEditError('') },
+    onError: (e: { response?: { data?: { messageBn?: string; message?: string } } }) => {
+      setEditError(e.response?.data?.messageBn ?? e.response?.data?.message ?? 'ত্রুটি হয়েছে')
+    },
+  })
+
+  function startEdit() {
+    if (!raw) return
+    const m = raw as { user: { fullName: string; fullNameBn?: string; phone?: string }; nidNumber?: string; address?: string; permanentAddress?: string; occupation?: string; nomineeName?: string; nomineeRelation?: string; nomineePhone?: string }
+    setEditForm({
+      fullName: m.user.fullName ?? '', fullNameBn: m.user.fullNameBn ?? '',
+      phone: m.user.phone ?? '', nidNumber: m.nidNumber ?? '',
+      address: m.address ?? '', permanentAddress: m.permanentAddress ?? '',
+      occupation: m.occupation ?? '', nomineeName: m.nomineeName ?? '',
+      nomineeRelation: m.nomineeRelation ?? '', nomineePhone: m.nomineePhone ?? '',
+    })
+    setEditing(true)
+  }
 
   if (isLoading) {
     return (
@@ -112,8 +138,64 @@ export default function MemberDetailPage() {
               পুনরায় সক্রিয় করুন
             </button>
           )}
+          <button onClick={startEdit} className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 font-bengali">
+            <Edit2 size={12} /> সম্পাদনা
+          </button>
         </div>
       </div>
+
+      {/* Edit modal */}
+      {editing && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center pt-10 px-4 pb-10 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h3 className="text-base font-semibold text-[#0e1523] font-bengali">তথ্য সম্পাদনা</h3>
+              <button onClick={() => { setEditing(false); setEditError('') }}><X size={18} className="text-gray-400" /></button>
+            </div>
+            <div className="p-6 space-y-4">
+              {editError && <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-2 text-sm font-bengali">{editError}</div>}
+              <p className="text-xs text-gray-400 font-bengali">ব্যক্তিগত তথ্য</p>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { key: 'fullName', label: 'নাম (ইংরেজি)' },
+                  { key: 'fullNameBn', label: 'নাম (বাংলা)' },
+                  { key: 'phone', label: 'ফোন' },
+                  { key: 'nidNumber', label: 'NID নম্বর' },
+                  { key: 'occupation', label: 'পেশা' },
+                  { key: 'address', label: 'বর্তমান ঠিকানা' },
+                  { key: 'permanentAddress', label: 'স্থায়ী ঠিকানা' },
+                ].map(({ key, label }) => (
+                  <div key={key}>
+                    <label className="block text-xs font-medium text-gray-600 font-bengali mb-1">{label}</label>
+                    <input className={inputCls} value={editForm[key] ?? ''} onChange={e => setEditForm(f => ({ ...f, [key]: e.target.value }))} />
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-gray-400 font-bengali pt-2">নমিনি তথ্য</p>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { key: 'nomineeName', label: 'নমিনির নাম' },
+                  { key: 'nomineeRelation', label: 'সম্পর্ক' },
+                  { key: 'nomineePhone', label: 'নমিনির ফোন' },
+                ].map(({ key, label }) => (
+                  <div key={key}>
+                    <label className="block text-xs font-medium text-gray-600 font-bengali mb-1">{label}</label>
+                    <input className={inputCls} value={editForm[key] ?? ''} onChange={e => setEditForm(f => ({ ...f, [key]: e.target.value }))} />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex gap-3 justify-end px-6 py-4 border-t border-gray-100">
+              <button onClick={() => { setEditing(false); setEditError('') }} className="px-5 py-2 rounded-lg border border-gray-200 text-sm font-bengali text-gray-600 hover:bg-gray-50">বাতিল</button>
+              <button onClick={() => editMutation.mutate(editForm)} disabled={editMutation.isPending}
+                className="flex items-center gap-2 px-5 py-2 bg-[#0f2d5e] text-white rounded-lg text-sm font-bengali hover:bg-[#0a1c3b] disabled:opacity-50">
+                {editMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                সংরক্ষণ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left column */}

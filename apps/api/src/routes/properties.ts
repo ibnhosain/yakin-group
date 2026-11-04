@@ -109,4 +109,40 @@ export async function propertyRoutes(fastify: FastifyInstance): Promise<void> {
       return sendSuccess(reply, { id: property.id, propertyNo }, 'Property added', 'সম্পত্তি যুক্ত হয়েছে', 201)
     }
   )
+
+  // POST /api/properties/:id/transactions
+  fastify.post('/:id/transactions', { preHandler: [authenticate, requirePermission('properties:update')] },
+    async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
+      const schema = z.object({
+        type: z.enum(['purchase', 'sale', 'valuation_update', 'expense', 'income']),
+        amount: z.number().int().positive(),
+        description: z.string().optional(),
+        date: z.string().optional(),
+      })
+      const body = schema.safeParse(req.body)
+      if (!body.success) return sendError(reply, body.error.errors[0].message, body.error.errors[0].message, 400)
+
+      const prop = await fastify.prisma.property.findFirst({ where: { id: req.params.id, deletedAt: null } })
+      if (!prop) return sendError(reply, 'Property not found', 'সম্পত্তি পাওয়া যায়নি', 404)
+
+      const tx = await fastify.prisma.propertyTransaction.create({
+        data: {
+          propertyId: prop.id,
+          type: body.data.type,
+          amount: body.data.amount,
+          description: body.data.description,
+          date: body.data.date ? new Date(body.data.date) : new Date(),
+          createdById: req.user.sub,
+        },
+      })
+
+      // Update currentValue if it's a valuation update
+      if (body.data.type === 'valuation_update') {
+        await fastify.prisma.property.update({ where: { id: prop.id }, data: { currentValue: body.data.amount } })
+      }
+
+      await writeAuditLog(fastify.prisma, { userId: req.user.sub, action: 'ADD_PROPERTY_TRANSACTION', tableName: 'property_transactions', recordId: tx.id, newData: body.data, ipAddress: req.ip })
+      return sendSuccess(reply, { id: tx.id }, 'Transaction added', 'লেনদেন যুক্ত হয়েছে', 201)
+    }
+  )
 }

@@ -153,13 +153,23 @@ export async function memberRoutes(fastify: FastifyInstance): Promise<void> {
       const body = updateMemberSchema.safeParse(request.body)
       if (!body.success) return sendError(reply, body.error.errors[0].message, body.error.errors[0].message, 400)
 
-      const old = await fastify.prisma.member.findFirst({ where: { id: request.params.id, deletedAt: null } })
+      const old = await fastify.prisma.member.findFirst({ where: { id: request.params.id, deletedAt: null }, include: { user: true } })
       if (!old) return sendError(reply, 'Member not found', 'সদস্য পাওয়া যায়নি', 404)
 
-      const updated = await fastify.prisma.member.update({ where: { id: old.id }, data: body.data })
-      await writeAuditLog(fastify.prisma, { userId: request.user.sub, action: 'UPDATE', tableName: 'members', recordId: old.id, oldData: old, newData: updated, ipAddress: request.ip })
+      const { fullName, fullNameBn, phone, ...memberFields } = body.data
 
-      return sendSuccess(reply, updated, 'Member updated', 'সদস্য আপডেট হয়েছে')
+      await fastify.prisma.$transaction(async (tx) => {
+        if (fullName || fullNameBn !== undefined || phone) {
+          await tx.user.update({
+            where: { id: old.userId },
+            data: { ...(fullName && { fullName }), ...(fullNameBn !== undefined && { fullNameBn }), ...(phone && { phone }) },
+          })
+        }
+        await tx.member.update({ where: { id: old.id }, data: memberFields })
+      })
+
+      await writeAuditLog(fastify.prisma, { userId: request.user.sub, action: 'UPDATE', tableName: 'members', recordId: old.id, newData: body.data, ipAddress: request.ip })
+      return sendSuccess(reply, null, 'Member updated', 'সদস্য আপডেট হয়েছে')
     }
   )
 

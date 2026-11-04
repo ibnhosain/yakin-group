@@ -129,4 +129,113 @@ export async function projectRoutes(fastify: FastifyInstance): Promise<void> {
       return sendSuccess(reply, updated, 'Project updated', 'প্রজেক্ট আপডেট হয়েছে')
     }
   )
+
+  // POST /api/projects/:id/tasks
+  fastify.post('/:id/tasks', { preHandler: [authenticate, requirePermission('projects:update')] },
+    async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
+      const schema = z.object({
+        title: z.string().min(2),
+        description: z.string().optional(),
+        priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).default('MEDIUM'),
+        dueDate: z.string().optional(),
+      })
+      const body = schema.safeParse(req.body)
+      if (!body.success) return sendError(reply, body.error.errors[0].message, body.error.errors[0].message, 400)
+
+      const proj = await fastify.prisma.project.findFirst({ where: { id: req.params.id, deletedAt: null } })
+      if (!proj) return sendError(reply, 'Project not found', 'প্রজেক্ট পাওয়া যায়নি', 404)
+
+      const task = await fastify.prisma.projectTask.create({
+        data: {
+          projectId: proj.id,
+          title: body.data.title,
+          description: body.data.description,
+          priority: body.data.priority as never,
+          dueDate: body.data.dueDate ? new Date(body.data.dueDate) : undefined,
+        },
+      })
+      return sendSuccess(reply, { id: task.id }, 'Task created', 'টাস্ক তৈরি হয়েছে', 201)
+    }
+  )
+
+  // PATCH /api/projects/:id/tasks/:taskId
+  fastify.patch('/:id/tasks/:taskId', { preHandler: [authenticate, requirePermission('projects:update')] },
+    async (req: FastifyRequest<{ Params: { id: string; taskId: string } }>, reply: FastifyReply) => {
+      const schema = z.object({
+        title: z.string().min(2).optional(),
+        status: z.enum(['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']).optional(),
+        priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional(),
+        dueDate: z.string().optional().nullable(),
+      })
+      const body = schema.safeParse(req.body)
+      if (!body.success) return sendError(reply, body.error.errors[0].message, body.error.errors[0].message, 400)
+
+      const task = await fastify.prisma.projectTask.findFirst({ where: { id: req.params.taskId, projectId: req.params.id } })
+      if (!task) return sendError(reply, 'Task not found', 'টাস্ক পাওয়া যায়নি', 404)
+
+      const { dueDate, ...rest } = body.data
+      await fastify.prisma.projectTask.update({
+        where: { id: task.id },
+        data: {
+          ...rest as never,
+          ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
+          ...(rest.status === 'COMPLETED' && { completedAt: new Date() }),
+        },
+      })
+      return sendSuccess(reply, null, 'Task updated', 'টাস্ক আপডেট হয়েছে')
+    }
+  )
+
+  // POST /api/projects/:id/milestones
+  fastify.post('/:id/milestones', { preHandler: [authenticate, requirePermission('projects:update')] },
+    async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
+      const schema = z.object({
+        title: z.string().min(2),
+        description: z.string().optional(),
+        targetDate: z.string(),
+      })
+      const body = schema.safeParse(req.body)
+      if (!body.success) return sendError(reply, body.error.errors[0].message, body.error.errors[0].message, 400)
+
+      const proj = await fastify.prisma.project.findFirst({ where: { id: req.params.id, deletedAt: null } })
+      if (!proj) return sendError(reply, 'Project not found', 'প্রজেক্ট পাওয়া যায়নি', 404)
+
+      const ms = await fastify.prisma.projectMilestone.create({
+        data: {
+          projectId: proj.id,
+          title: body.data.title,
+          description: body.data.description,
+          targetDate: new Date(body.data.targetDate),
+        },
+      })
+      return sendSuccess(reply, { id: ms.id }, 'Milestone created', 'মাইলস্টোন তৈরি হয়েছে', 201)
+    }
+  )
+
+  // PATCH /api/projects/:id/milestones/:milestoneId
+  fastify.patch('/:id/milestones/:milestoneId', { preHandler: [authenticate, requirePermission('projects:update')] },
+    async (req: FastifyRequest<{ Params: { id: string; milestoneId: string } }>, reply: FastifyReply) => {
+      const schema = z.object({
+        title: z.string().min(2).optional(),
+        targetDate: z.string().optional(),
+        completedAt: z.string().optional().nullable(),
+      })
+      const body = schema.safeParse(req.body)
+      if (!body.success) return sendError(reply, body.error.errors[0].message, body.error.errors[0].message, 400)
+
+      const ms = await fastify.prisma.projectMilestone.findFirst({ where: { id: req.params.milestoneId, projectId: req.params.id } })
+      if (!ms) return sendError(reply, 'Milestone not found', 'মাইলস্টোন পাওয়া যায়নি', 404)
+
+      const { completedAt, targetDate, ...rest } = body.data
+      await fastify.prisma.projectMilestone.update({
+        where: { id: ms.id },
+        data: {
+          ...rest,
+          ...(targetDate && { targetDate: new Date(targetDate) }),
+          ...(completedAt !== undefined && { completedAt: completedAt ? new Date(completedAt) : null }),
+        },
+      })
+      return sendSuccess(reply, null, 'Milestone updated', 'মাইলস্টোন আপডেট হয়েছে')
+    }
+  )
 }
