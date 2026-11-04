@@ -4,6 +4,8 @@ import { authenticate } from '../middleware/auth'
 import { requirePermission } from '../middleware/rbac'
 import { sendSuccess, sendError, sendPaginated } from '../utils/response'
 import { writeAuditLog } from '../utils/audit'
+import { createNotification } from '../utils/notify'
+import { sendEmail, payrollEmail } from '../utils/email'
 
 export async function hrRoutes(fastify: FastifyInstance): Promise<void> {
 
@@ -233,10 +235,24 @@ export async function hrRoutes(fastify: FastifyInstance): Promise<void> {
       if (!rec) return sendError(reply, 'Record not found', 'বেতন রেকর্ড পাওয়া যায়নি', 404)
       if (rec.status === 'PAID') return sendError(reply, 'Already paid', 'ইতিমধ্যে পরিশোধিত', 400)
 
-      await fastify.prisma.payrollRecord.update({
+      const updated = await fastify.prisma.payrollRecord.update({
         where: { id: rec.id },
         data: { status: 'PAID', paidAt: new Date(), referenceNo: body.data.referenceNo },
+        include: { employee: { include: { user: true } } },
       })
+
+      // Real-time + email notification
+      await createNotification(fastify.prisma, {
+        userId: updated.employee.userId,
+        type: 'SUCCESS',
+        title: 'Salary Paid',
+        titleBn: 'বেতন পরিশোধিত হয়েছে',
+        bodyBn: `আপনার ${updated.month}/${updated.year} মাসের বেতন পরিশোধ হয়েছে।`,
+      })
+      if (updated.employee.user.email) {
+        const tmpl = payrollEmail(updated.employee.user.fullNameBn ?? updated.employee.user.fullName, updated.month, updated.year, updated.netSalary, body.data.referenceNo)
+        sendEmail({ to: updated.employee.user.email, ...tmpl }).catch(() => {})
+      }
 
       await writeAuditLog(fastify.prisma, { userId: req.user.sub, action: 'PAYROLL_PAID', tableName: 'payroll_records', recordId: rec.id, ipAddress: req.ip })
       return sendSuccess(reply, null, 'Payroll marked as paid', 'বেতন পরিশোধ চিহ্নিত হয়েছে')
@@ -252,6 +268,138 @@ export async function hrRoutes(fastify: FastifyInstance): Promise<void> {
 
       await fastify.prisma.payrollRecord.update({ where: { id: rec.id }, data: { status: 'CANCELLED' } })
       return sendSuccess(reply, null, 'Payroll cancelled', 'বেতন বাতিল হয়েছে')
+    }
+  )
+
+  // ─── Attendance ────────────────────────────────────────────────
+
+  // GET /api/hr/attendance?employeeId=&from=&to=
+  fastify.get('/attendance', { preHandler: [authenticate, requirePermission('hr:read')] },
+    async (req: FastifyRequest<{ Querystring: { employeeId?: string; from?: string; to?: string; page?: string; limit?: string } }>, reply: FastifyReply) => {
+      const { employeeId, from, to, page = '1', limit = '50' } = req.query
+      const p = parseInt(page); const l = Math.min(parseInt(limit), 200)
+      const where: Record<string, unknown> = {}
+      if (employeeId) where.employeeId = employeeId
+      if (from || to) where.date = { gte: from ? new Date(from) : undefined, lte: to ? new Date(to) : undefined }
+
+      const [records, total] = await Promise.all([
+        fastify.prisma.attendance.findMany({
+          where, skip: (p - 1) * l, take: l, orderBy: { date: 'desc' },
+          include: { employee: { include: { user: { select: { fullName: true, fullNameBn: true } } } } },
+        }),
+        fastify.prisma.attendance.count({ where }),
+      ])
+
+      const data = records.map(a => ({
+        id: a.id, employeeId: a.employeeId,
+        employeeName: a.employee.user.fullNameBn ?? a.employee.user.fullName,
+        date: a.date.toISOString(), status: a.status, method: a.method,
+        checkIn: a.checkIn?.toISOString() ?? null, checkOut: a.checkOut?.toISOString() ?? null,
+        lateMinutes: a.lateMinutes, note: a.note,
+      }))
+
+      return sendPaginated(reply, data, total, p, l)
+    }
+  )
+
+  // POST /api/hr/attendance/bulk — bulk import from CSV data
+  fastify.post('/attendance/bulk', { preHandler: [authenticate, requirePermission('hr:manage')] },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const rowSchema = z.object({
+        employeeId: z.string().min(1),
+        date: z.string(),
+        status: z.enum(['PRESENT', 'ABSENT', 'HALF_DAY', 'ON_LEAVE', 'HOLIDAY', 'WEEKEND']).default('PRESENT'),
+        checkIn: z.string().optional(),
+        checkOut: z.string().optional(),
+        note: z.string().optional(),
+      })
+      const schema = z.object({ rows: z.array(rowSchema).min(1).max(500) })
+      const body = schema.safeParse(req.body)
+      if (!body.success) return sendError(reply, body.error.errors[0].message, body.error.errors[0].message, 400)
+
+      const rows = body.data.rows
+      const empIds = [...new Set(rows.map(r => r.employeeId))]
+      const emps = await fastify.prisma.employee.findMany({ where: { id: { in: empIds }, deletedAt: null } })
+      const validIds = new Set(emps.map(e => e.id))
+      const invalid = rows.filter(r => !validIds.has(r.employeeId))
+      if (invalid.length) return sendError(reply, `Unknown employeeIds: ${invalid.map(r => r.employeeId).join(', ')}`, `অজ্ঞাত কর্মী আইডি: ${invalid.map(r => r.employeeId).join(', ')}`, 400)
+
+      let created = 0, skipped = 0
+      for (const row of rows) {
+        try {
+          await fastify.prisma.attendance.upsert({
+            where: { employeeId_date: { employeeId: row.employeeId, date: new Date(row.date) } },
+            create: {
+              employeeId: row.employeeId,
+              date: new Date(row.date),
+              status: row.status as never,
+              method: 'MANUAL',
+              checkIn: row.checkIn ? new Date(row.checkIn) : undefined,
+              checkOut: row.checkOut ? new Date(row.checkOut) : undefined,
+              note: row.note,
+            },
+            update: {
+              status: row.status as never,
+              checkIn: row.checkIn ? new Date(row.checkIn) : undefined,
+              checkOut: row.checkOut ? new Date(row.checkOut) : undefined,
+              note: row.note,
+            },
+          })
+          created++
+        } catch { skipped++ }
+      }
+
+      await writeAuditLog(fastify.prisma, { userId: req.user.sub, action: 'BULK_ATTENDANCE_IMPORT', tableName: 'attendance', recordId: 'bulk', newData: { total: rows.length, created, skipped }, ipAddress: req.ip })
+      return sendSuccess(reply, { total: rows.length, created, skipped }, 'Attendance imported', `${created} টি উপস্থিতি আমদানি হয়েছে`)
+    }
+  )
+
+  // POST /api/hr/attendance — single record
+  fastify.post('/attendance', { preHandler: [authenticate, requirePermission('hr:manage')] },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const schema = z.object({
+        employeeId: z.string().min(1),
+        date: z.string(),
+        status: z.enum(['PRESENT', 'ABSENT', 'HALF_DAY', 'ON_LEAVE', 'HOLIDAY', 'WEEKEND']).default('PRESENT'),
+        checkIn: z.string().optional(),
+        checkOut: z.string().optional(),
+        note: z.string().optional(),
+      })
+      const body = schema.safeParse(req.body)
+      if (!body.success) return sendError(reply, body.error.errors[0].message, body.error.errors[0].message, 400)
+
+      const emp = await fastify.prisma.employee.findFirst({ where: { id: body.data.employeeId, deletedAt: null } })
+      if (!emp) return sendError(reply, 'Employee not found', 'কর্মী পাওয়া যায়নি', 404)
+
+      const record = await fastify.prisma.attendance.upsert({
+        where: { employeeId_date: { employeeId: emp.id, date: new Date(body.data.date) } },
+        create: { employeeId: emp.id, date: new Date(body.data.date), status: body.data.status as never, method: 'MANUAL', checkIn: body.data.checkIn ? new Date(body.data.checkIn) : undefined, checkOut: body.data.checkOut ? new Date(body.data.checkOut) : undefined, note: body.data.note },
+        update: { status: body.data.status as never, checkIn: body.data.checkIn ? new Date(body.data.checkIn) : undefined, checkOut: body.data.checkOut ? new Date(body.data.checkOut) : undefined, note: body.data.note },
+      })
+
+      return sendSuccess(reply, { id: record.id }, 'Attendance recorded', 'উপস্থিতি রেকর্ড হয়েছে', 201)
+    }
+  )
+
+  // ─── Payroll notification hook ─────────────────────────────────
+  // Called internally when payroll is paid
+  fastify.post('/payroll/:id/notify-paid', { preHandler: [authenticate] },
+    async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
+      const rec = await fastify.prisma.payrollRecord.findUnique({
+        where: { id: req.params.id },
+        include: { employee: { include: { user: true } } },
+      })
+      if (!rec) return sendError(reply, 'Not found', 'পাওয়া যায়নি', 404)
+
+      await createNotification(fastify.prisma, {
+        userId: rec.employee.userId,
+        type: 'SUCCESS',
+        title: 'Salary Paid',
+        titleBn: 'বেতন পরিশোধিত হয়েছে',
+        bodyBn: `আপনার ${rec.month}/${rec.year} মাসের বেতন পরিশোধ হয়েছে।`,
+      })
+
+      return sendSuccess(reply, null, 'Notification sent', 'বিজ্ঞপ্তি পাঠানো হয়েছে')
     }
   )
 }

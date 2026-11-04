@@ -5,6 +5,9 @@ import { api } from '@/lib/api'
 import { formatTaka, formatDate, toBengaliNumber } from '@yakin/utils'
 import { FileText, Printer, Download } from 'lucide-react'
 
+interface TrialBalanceAccount {
+  id: string; code: string; name: string; nameBn?: string; type: string; balance: number
+}
 interface MemberListItem {
   id: string; memberNo: string; fullName: string; fullNameBn?: string
   phone: string; categoryName: string; status: string
@@ -20,7 +23,7 @@ interface PayrollRecord {
 const MONTHS_BN = ['', 'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর']
 
 export default function ReportsPage() {
-  const [activeReport, setActiveReport] = useState<'member-list' | 'payslip' | null>(null)
+  const [activeReport, setActiveReport] = useState<'member-list' | 'payslip' | 'trial-balance' | null>(null)
   const [payrollMonth, setPayrollMonth] = useState(String(new Date().getMonth() + 1))
   const [payrollYear, setPayrollYear] = useState(String(new Date().getFullYear()))
 
@@ -28,6 +31,12 @@ export default function ReportsPage() {
     queryKey: ['members-report'],
     queryFn: () => api.get<{ data: MemberListItem[] }>('/api/members?limit=500').then(r => r.data.data),
     enabled: activeReport === 'member-list',
+  })
+
+  const { data: trialBalance, isLoading: tbLoading } = useQuery({
+    queryKey: ['trial-balance-report'],
+    queryFn: () => api.get<{ data: { accounts: TrialBalanceAccount[]; totalDebit: number; totalCredit: number; isBalanced: boolean } }>('/api/accounting/trial-balance').then(r => r.data.data),
+    enabled: activeReport === 'trial-balance',
   })
 
   const { data: payroll, isLoading: payrollLoading } = useQuery({
@@ -47,6 +56,16 @@ export default function ReportsPage() {
         ...members.map(m => [m.memberNo, m.fullNameBn ?? m.fullName, m.phone, m.categoryName, m.status, String(m.totalShares), String(m.totalInvested / 100), formatDate(m.membershipDate)]),
       ]
       downloadCSV(rows, `members-${new Date().toISOString().slice(0, 10)}.csv`)
+    } else if (type === 'trial-balance' && trialBalance) {
+      const rows = [
+        ['কোড', 'অ্যাকাউন্ট', 'ধরন', 'ডেবিট', 'ক্রেডিট'],
+        ...trialBalance.accounts.map(a => {
+          const isDebit = ['ASSET', 'EXPENSE'].includes(a.type)
+          return [a.code, a.nameBn ?? a.name, a.type, isDebit ? String(a.balance / 100) : '0', !isDebit ? String(a.balance / 100) : '0']
+        }),
+        ['', 'মোট', '', String(trialBalance.totalDebit / 100), String(trialBalance.totalCredit / 100)],
+      ]
+      downloadCSV(rows, `trial-balance-${new Date().toISOString().slice(0, 10)}.csv`)
     } else if (type === 'payroll' && payroll) {
       const rows = [
         ['কর্মী', 'বিভাগ', 'মাস', 'বছর', 'মূল বেতন', 'ভাতা', 'কর্তন', 'নিট বেতন', 'স্ট্যাটাস'],
@@ -104,6 +123,19 @@ export default function ReportsPage() {
             <div>
               <h3 className="font-bold text-[#0e1523] font-bengali">বেতন শিট</h3>
               <p className="text-xs text-gray-500 font-bengali mt-0.5">মাসিক বেতন রেকর্ড প্রিন্ট বা CSV এক্সপোর্ট</p>
+            </div>
+          </div>
+        </div>
+
+        <div className={`bg-white rounded-xl border p-5 cursor-pointer transition ${activeReport === 'trial-balance' ? 'border-[#0f2d5e] ring-2 ring-[#0f2d5e]/20' : 'border-gray-100 hover:border-gray-200'}`}
+          onClick={() => setActiveReport('trial-balance')}>
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 bg-purple-50 rounded-lg flex items-center justify-center shrink-0">
+              <FileText size={20} className="text-purple-600" />
+            </div>
+            <div>
+              <h3 className="font-bold text-[#0e1523] font-bengali">ট্রায়াল ব্যালেন্স</h3>
+              <p className="text-xs text-gray-500 font-bengali mt-0.5">সব অ্যাকাউন্টের ব্যালেন্স তালিকা CSV এক্সপোর্ট</p>
             </div>
           </div>
         </div>
@@ -235,6 +267,71 @@ export default function ReportsPage() {
                       <td className="px-4 py-2.5 font-bold text-sm font-bengali text-red-600">{formatTaka((payroll ?? []).reduce((s, r) => s + r.deductions, 0))}</td>
                       <td className="px-4 py-2.5 font-bold text-sm font-bengali text-[#0f2d5e]">{formatTaka((payroll ?? []).reduce((s, r) => s + r.netSalary, 0))}</td>
                       <td />
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Trial Balance report */}
+      {activeReport === 'trial-balance' && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <button onClick={printReport} className="flex items-center gap-2 px-4 py-2 bg-[#0f2d5e] text-white rounded-lg text-sm font-bengali hover:bg-[#1a3f7a] transition">
+              <Printer size={15} /> প্রিন্ট
+            </button>
+            <button onClick={() => exportCSV('trial-balance')} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-bengali hover:bg-emerald-700 transition">
+              <Download size={15} /> CSV এক্সপোর্ট
+            </button>
+          </div>
+
+          <div id="print-area" className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-[#0e1523] font-bengali">ইয়াকিন গ্রুপ — ট্রায়াল ব্যালেন্স</h2>
+                <p className="text-xs text-gray-400 font-bengali mt-0.5">তারিখ: {formatDate(new Date().toISOString())}</p>
+              </div>
+              {trialBalance && (
+                <span className={`text-xs px-3 py-1 rounded-full font-bengali font-semibold ${trialBalance.isBalanced ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                  {trialBalance.isBalanced ? 'ব্যালেন্সড' : 'ব্যালেন্সড নয়'}
+                </span>
+              )}
+            </div>
+            {tbLoading ? (
+              <div className="p-8 text-center"><p className="text-gray-400 font-bengali">লোড হচ্ছে...</p></div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50 border-b border-gray-100">
+                      {['কোড', 'অ্যাকাউন্ট', 'ধরন', 'ডেবিট', 'ক্রেডিট'].map(h => (
+                        <th key={h} className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 font-bengali">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {(trialBalance?.accounts ?? []).map(a => {
+                      const isDebit = ['ASSET', 'EXPENSE'].includes(a.type)
+                      return (
+                        <tr key={a.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-2 font-mono text-xs text-gray-500">{a.code}</td>
+                          <td className="px-4 py-2 font-bengali text-[#0e1523]">{a.nameBn ?? a.name}</td>
+                          <td className="px-4 py-2 text-xs font-bengali text-gray-500">
+                            {a.type === 'ASSET' ? 'সম্পদ' : a.type === 'LIABILITY' ? 'দায়' : a.type === 'EQUITY' ? 'মূলধন' : a.type === 'INCOME' ? 'আয়' : 'ব্যয়'}
+                          </td>
+                          <td className="px-4 py-2 font-bengali text-emerald-700">{isDebit ? formatTaka(a.balance) : '—'}</td>
+                          <td className="px-4 py-2 font-bengali text-red-600">{!isDebit ? formatTaka(a.balance) : '—'}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-gray-50 border-t border-gray-200 font-bold">
+                      <td colSpan={3} className="px-4 py-2.5 font-bengali text-[#0e1523]">মোট</td>
+                      <td className="px-4 py-2.5 font-bengali text-emerald-700">{formatTaka(trialBalance?.totalDebit ?? 0)}</td>
+                      <td className="px-4 py-2.5 font-bengali text-red-600">{formatTaka(trialBalance?.totalCredit ?? 0)}</td>
                     </tr>
                   </tfoot>
                 </table>

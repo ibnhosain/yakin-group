@@ -20,6 +20,13 @@ const VOUCHER_TYPE_BN: Record<string, string> = {
   JOURNAL: 'জার্নাল', PAYMENT: 'পেমেন্ট', RECEIPT: 'রসিদ', CONTRA: 'কন্ট্রা',
 }
 
+interface CashFlowData {
+  netIncome: number; totalExpenses: number
+  operating: { inflow: number; outflow: number; net: number }
+  investing: { inflow: number; outflow: number; net: number }
+  financing: { inflow: number; outflow: number; net: number }
+  netCashFlow: number
+}
 interface LedgerLine {
   id: string; debit: number; credit: number; narration?: string; runningBalance: number
   entry: { refNo: string; date: string; description: string }
@@ -36,12 +43,14 @@ interface BalanceSheetData {
 
 export default function AccountingPage() {
   const qc = useQueryClient()
-  const [tab, setTab] = useState<'overview' | 'accounts' | 'journal' | 'ledger' | 'pnl' | 'balancesheet'>('overview')
+  const [tab, setTab] = useState<'overview' | 'accounts' | 'journal' | 'ledger' | 'pnl' | 'balancesheet' | 'cashflow'>('overview')
   const [ledgerAccountId, setLedgerAccountId] = useState('')
   const [ledgerFrom, setLedgerFrom] = useState('')
   const [ledgerTo, setLedgerTo] = useState('')
   const [pnlFrom, setPnlFrom] = useState('')
   const [pnlTo, setPnlTo] = useState('')
+  const [cfFrom, setCfFrom] = useState('')
+  const [cfTo, setCfTo] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [jForm, setJForm] = useState({
     date: new Date().toISOString().slice(0, 10),
@@ -92,6 +101,17 @@ export default function AccountingPage() {
     queryKey: ['balance-sheet'],
     queryFn: () => api.get<{ data: BalanceSheetData }>('/api/accounting/balance-sheet').then(r => r.data.data),
     enabled: tab === 'balancesheet',
+  })
+
+  const { data: cashFlow, refetch: refetchCF, isFetching: cfFetching } = useQuery({
+    queryKey: ['cash-flow', cfFrom, cfTo],
+    queryFn: () => {
+      const params = new URLSearchParams()
+      if (cfFrom) params.set('from', cfFrom)
+      if (cfTo) params.set('to', cfTo)
+      return api.get<{ data: CashFlowData }>(`/api/accounting/cash-flow${params.toString() ? '?' + params : ''}`).then(r => r.data.data)
+    },
+    enabled: tab === 'cashflow',
   })
 
   const { data: journalEntries } = useQuery({
@@ -164,6 +184,7 @@ export default function AccountingPage() {
           ['ledger', 'খতিয়ান'],
           ['pnl', 'লাভ-ক্ষতি'],
           ['balancesheet', 'ব্যালেন্স শিট'],
+          ['cashflow', 'ক্যাশ ফ্লো'],
         ] as const).map(([t, label]) => (
           <button key={t} onClick={() => setTab(t)}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold font-bengali transition ${tab === t ? 'bg-white shadow-sm text-[#0f2d5e]' : 'text-gray-500 hover:text-gray-700'}`}>
@@ -691,6 +712,75 @@ export default function AccountingPage() {
                     <span className="text-sm font-bold text-purple-800 font-bengali">{formatTaka(balanceSheet.totalLiabilitiesAndEquity)}</span>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {/* Cash Flow tab */}
+      {tab === 'cashflow' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-gray-100 p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-bold text-[#0e1523] font-bengali">ক্যাশ ফ্লো বিবরণী</h2>
+              <span className="text-xs text-gray-400 font-bengali">পরোক্ষ পদ্ধতি</span>
+            </div>
+            <div className="flex gap-3 items-end flex-wrap">
+              <div>
+                <label className="text-xs text-gray-500 font-bengali block mb-1">শুরু</label>
+                <input type="date" className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30"
+                  value={cfFrom} onChange={e => setCfFrom(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 font-bengali block mb-1">শেষ</label>
+                <input type="date" className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30"
+                  value={cfTo} onChange={e => setCfTo(e.target.value)} />
+              </div>
+              <button onClick={() => refetchCF()} disabled={cfFetching}
+                className="flex items-center gap-2 px-4 py-2 bg-[#0f2d5e] text-white rounded-lg text-sm font-bengali disabled:opacity-50 hover:bg-[#1a3f7a] transition">
+                {cfFetching && <Loader2 size={14} className="animate-spin" />} ফিল্টার
+              </button>
+            </div>
+          </div>
+
+          {cashFlow && (
+            <div className="space-y-4">
+              {[
+                { label: 'পরিচালন কার্যক্রম (Operating)', data: cashFlow.operating, color: 'blue' },
+                { label: 'বিনিয়োগ কার্যক্রম (Investing)', data: cashFlow.investing, color: 'purple' },
+                { label: 'অর্থায়ন কার্যক্রম (Financing)', data: cashFlow.financing, color: 'amber' },
+              ].map(section => (
+                <div key={section.label} className={`bg-white rounded-xl border border-gray-100 overflow-hidden`}>
+                  <div className={`px-5 py-3 border-b border-gray-100 bg-${section.color}-50`}>
+                    <h3 className={`text-sm font-bold text-${section.color}-800 font-bengali`}>{section.label}</h3>
+                  </div>
+                  <div className="px-5 py-3 space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 font-bengali">আগমন (Inflow)</span>
+                      <span className="font-semibold text-emerald-700 font-bengali">{formatTaka(section.data.inflow)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 font-bengali">বহির্গমন (Outflow)</span>
+                      <span className="font-semibold text-red-600 font-bengali">{formatTaka(section.data.outflow)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm pt-2 border-t border-gray-100">
+                      <span className="font-semibold text-gray-700 font-bengali">নিট</span>
+                      <span className={`font-bold font-bengali ${section.data.net >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                        {section.data.net >= 0 ? '' : '(−) '}{formatTaka(Math.abs(section.data.net))}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <div className={`rounded-xl p-5 flex items-center justify-between ${cashFlow.netCashFlow >= 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-red-50 border border-red-200'}`}>
+                <div>
+                  <p className="text-sm font-bold text-gray-700 font-bengali">নিট ক্যাশ ফ্লো</p>
+                  <p className="text-xs text-gray-400 font-bengali mt-0.5">Operating + Investing + Financing</p>
+                </div>
+                <p className={`text-2xl font-bold font-bengali ${cashFlow.netCashFlow >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                  {cashFlow.netCashFlow >= 0 ? '' : '(−) '}{formatTaka(Math.abs(cashFlow.netCashFlow))}
+                </p>
               </div>
             </div>
           )}

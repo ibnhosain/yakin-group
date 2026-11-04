@@ -106,6 +106,22 @@ export async function accountingRoutes(fastify: FastifyInstance): Promise<void> 
     }
   )
 
+  // GET /api/accounting/journal-entries/:id
+  fastify.get('/journal-entries/:id', { preHandler: [authenticate, requirePermission('accounting:read')] },
+    async (request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
+      const entry = await fastify.prisma.journalEntry.findUnique({
+        where: { id: request.params.id },
+        include: {
+          lines: { include: { account: { select: { id: true, code: true, name: true, nameBn: true, type: true } } } },
+          createdBy: { select: { fullName: true, fullNameBn: true } },
+          postedBy: { select: { fullName: true, fullNameBn: true } },
+        },
+      })
+      if (!entry) return sendError(reply, 'Journal entry not found', 'জার্নাল এন্ট্রি পাওয়া যায়নি', 404)
+      return sendSuccess(reply, entry)
+    }
+  )
+
   // GET /api/accounting/journal-entries
   fastify.get('/journal-entries', { preHandler: [authenticate, requirePermission('accounting:read')] },
     async (request: FastifyRequest<{ Querystring: { page?: string; limit?: string; from?: string; to?: string; isPosted?: string } }>, reply: FastifyReply) => {
@@ -245,6 +261,60 @@ export async function accountingRoutes(fastify: FastifyInstance): Promise<void> 
         retainedEarnings,
         totalLiabilitiesAndEquity: totalLiabilities + totalEquity + retainedEarnings,
         isBalanced: totalAssets === totalLiabilities + totalEquity + retainedEarnings,
+      })
+    }
+  )
+
+  // GET /api/accounting/cash-flow?from=&to=
+  // Simple indirect method: net income ± working capital changes
+  fastify.get('/cash-flow', { preHandler: [authenticate, requirePermission('accounting:read')] },
+    async (request: FastifyRequest<{ Querystring: { from?: string; to?: string } }>, reply: FastifyReply) => {
+      const { from, to } = request.query
+      const dateFilter = from || to ? { gte: from ? new Date(from) : undefined, lte: to ? new Date(to) : undefined } : undefined
+
+      // Helper: sum debit/credit for accounts matching code prefix in date range
+      const sumLines = async (codeStartsWith: string[], side: 'debit' | 'credit') => {
+        const accs = await fastify.prisma.account.findMany({ where: { OR: codeStartsWith.map(c => ({ code: { startsWith: c } })), isActive: true } })
+        if (!accs.length) return 0
+        const agg = await fastify.prisma.journalLine.aggregate({
+          where: { accountId: { in: accs.map(a => a.id) }, entry: { isPosted: true, ...(dateFilter && { date: dateFilter }) } },
+          _sum: { debit: true, credit: true },
+        })
+        return side === 'debit' ? (agg._sum.debit ?? 0) : (agg._sum.credit ?? 0)
+      }
+
+      // Operating activities
+      const incomeCredit = await sumLines(['4'], 'credit')
+      const incomDebit  = await sumLines(['4'], 'debit')
+      const netIncome   = incomeCredit - incomDebit
+
+      const expenseDebit  = await sumLines(['5'], 'debit')
+      const expenseCredit = await sumLines(['5'], 'credit')
+      const totalExpenses = expenseDebit - expenseCredit
+
+      // Cash accounts (code starts with 1-1 = current assets / cash)
+      const cashInflow  = await sumLines(['11'], 'debit')
+      const cashOutflow = await sumLines(['11'], 'credit')
+
+      // Investing: fixed assets (1-2)
+      const assetPurchase = await sumLines(['12'], 'debit')
+      const assetDisposal = await sumLines(['12'], 'credit')
+
+      // Financing: liabilities (2) and equity (3) movements
+      const financeIn  = await sumLines(['2', '3'], 'credit')
+      const financeOut = await sumLines(['2', '3'], 'debit')
+
+      const operatingCashFlow  = cashInflow - cashOutflow
+      const investingCashFlow  = assetDisposal - assetPurchase
+      const financingCashFlow  = financeIn - financeOut
+      const netCashFlow        = operatingCashFlow + investingCashFlow + financingCashFlow
+
+      return sendSuccess(reply, {
+        netIncome, totalExpenses,
+        operating: { inflow: cashInflow, outflow: cashOutflow, net: operatingCashFlow },
+        investing: { inflow: assetDisposal, outflow: assetPurchase, net: investingCashFlow },
+        financing: { inflow: financeIn, outflow: financeOut, net: financingCashFlow },
+        netCashFlow,
       })
     }
   )
