@@ -56,6 +56,7 @@ model User {
   member            Member?
   investor          Investor?
   employee          Employee?
+  approvedLoans     Loan[]            @relation("loanApprover")
   refreshTokens     RefreshToken[]
   loginHistory      LoginHistory[]
   auditLogs         AuditLog[]
@@ -161,6 +162,7 @@ model Member {
   user         User              @relation(fields: [userId], references: [id])
   category     MemberCategory    @relation(fields: [categoryId], references: [id])
   shares       Share[]
+  loans        Loan[]
   shareTransfersFrom ShareTransfer[] @relation("fromMember")
   shareTransfersTo   ShareTransfer[] @relation("toMember")
   payments     MemberPayment[]
@@ -889,6 +891,7 @@ model Attendance {
 enum AttendanceStatus {
   PRESENT
   ABSENT
+  LATE
   HALF_DAY
   ON_LEAVE
   HOLIDAY
@@ -1120,6 +1123,10 @@ enum NotificationType {
   TASK_ASSIGNED
   SALARY_PROCESSED
   LEAVE_DECISION
+  LOAN_APPROVED
+  LOAN_DISBURSED
+  LOAN_REPAYMENT
+  LOAN_OVERDUE
   SYSTEM
 }
 
@@ -1154,6 +1161,7 @@ model Approval {
 
   memberApproval   Member?       @relation("memberApproval")
   investment       Investment?
+  loan             Loan?
 
   shareTransfer    ShareTransfer?
   leaveRequest     LeaveRequest?
@@ -1174,6 +1182,8 @@ enum ApprovalType {
   EXPENSE_APPROVAL
   LEAVE_REQUEST
   SALARY_PAYMENT
+  LOAN_APPLICATION
+  LOAN_DISBURSEMENT
   FINANCIAL_ADJUSTMENT
   OTHER
 }
@@ -1233,4 +1243,107 @@ enum PaymentMethod {
   MOBILE_BANKING
   ONLINE
   OTHER
+}
+
+// ─────────────────────────────────────────────
+// LOANS (ঋণ ব্যবস্থাপনা)
+// ─────────────────────────────────────────────
+
+model LoanProduct {
+  id               String           @id @default(cuid())
+  name             String
+  nameBn           String
+  description      String?
+  interestRate     Float            // annual percentage (e.g. 12.0 = 12%)
+  interestType     LoanInterestType @default(FLAT)
+  minAmount        Int              @default(0)       // paisa
+  maxAmount        Int?                               // paisa; null = unlimited
+  minTenureMonths  Int              @default(1)
+  maxTenureMonths  Int              @default(60)
+  requiresGuarantor Boolean         @default(false)
+  isActive         Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  loans Loan[]
+
+  @@map("loan_products")
+}
+
+enum LoanInterestType {
+  FLAT      // সমান হারে (মূল অংকের উপর)
+  REDUCING  // হ্রাসমান (অবশিষ্ট উপর)
+}
+
+model Loan {
+  id                String     @id @default(cuid())
+  loanNo            String     @unique   // e.g. YGL-2025-001
+  memberId          String
+  loanProductId     String
+  principalAmount   Int                  // paisa
+  interestRate      Float                // snapshot at approval time
+  interestType      LoanInterestType
+  tenureMonths      Int
+  emiAmount         Int                  // paisa (calculated)
+  totalPayable      Int                  // paisa (principal + total interest)
+  purpose           String?
+  collateral        String?
+  guarantorName     String?
+  guarantorPhone    String?
+  guarantorNid      String?
+  disbursedAt       DateTime?
+  firstEmiDate      DateTime?
+  status            LoanStatus @default(APPLIED)
+  approvedById      String?
+  approvedAt        DateTime?
+  rejectedReason    String?
+  closedAt          DateTime?
+  paidAmount        Int        @default(0)  // paisa (cumulative)
+  outstandingAmount Int                     // paisa (totalPayable - paidAmount)
+  approvalId        String?    @unique
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  member      Member          @relation(fields: [memberId], references: [id])
+  loanProduct LoanProduct     @relation(fields: [loanProductId], references: [id])
+  approvedBy  User?           @relation("loanApprover", fields: [approvedById], references: [id])
+  repayments  LoanRepayment[]
+  approval    Approval?       @relation(fields: [approvalId], references: [id])
+
+  @@index([memberId])
+  @@index([status])
+  @@index([loanNo])
+  @@map("loans")
+}
+
+enum LoanStatus {
+  APPLIED       // আবেদন করা হয়েছে
+  UNDER_REVIEW  // পর্যালোচনাধীন
+  APPROVED      // অনুমোদিত (বিতরণের অপেক্ষায়)
+  DISBURSED     // বিতরণ হয়েছে (চলমান)
+  CLOSED        // সম্পূর্ণ পরিশোধ
+  REJECTED      // প্রত্যাখ্যাত
+  DEFAULTED     // খেলাপি
+}
+
+model LoanRepayment {
+  id            String        @id @default(cuid())
+  loanId        String
+  installmentNo Int           // 1, 2, 3 …
+  amount        Int           // paisa (total paid this installment)
+  principal     Int           // paisa (principal portion)
+  interest      Int           // paisa (interest portion)
+  balanceAfter  Int           // paisa (outstanding after this payment)
+  dueDate       DateTime?     // scheduled due date
+  paidDate      DateTime      @default(now())
+  paymentMethod PaymentMethod @default(CASH)
+  referenceNo   String?
+  note          String?
+  createdById   String
+  createdAt     DateTime      @default(now())
+
+  loan Loan @relation(fields: [loanId], references: [id])
+
+  @@index([loanId])
+  @@map("loan_repayments")
 }
