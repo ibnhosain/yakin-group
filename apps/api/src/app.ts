@@ -19,6 +19,7 @@ import { projectRoutes } from './routes/projects'
 import { propertyRoutes } from './routes/properties'
 import { meetingRoutes } from './routes/meetings'
 import { documentRoutes } from './routes/documents'
+import { loanRoutes } from './routes/loans'
 import { config } from './config'
 
 export async function buildApp() {
@@ -76,6 +77,7 @@ export async function buildApp() {
   await fastify.register(propertyRoutes, { prefix: '/api/properties' })
   await fastify.register(meetingRoutes, { prefix: '/api/meetings' })
   await fastify.register(documentRoutes, { prefix: '/api/documents' })
+  await fastify.register(loanRoutes, { prefix: '/api/loans' })
 
   // 404 handler
   fastify.setNotFoundHandler((request, reply) => {
