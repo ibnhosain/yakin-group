@@ -1,10 +1,11 @@
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query'
+import { router } from 'expo-router'
 import { api } from '@/lib/api'
 import { DashboardStats } from '@yakin/types'
 import { formatTaka } from '@yakin/utils'
-import { TrendingUp, Users, Briefcase, Clock, AlertCircle } from 'lucide-react-native'
+import { TrendingUp, Users, Briefcase, AlertCircle, Bell } from 'lucide-react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 
 function StatTile({ label, value, sub, color }: { label: string; value: string; sub?: string; color: string }) {
@@ -33,9 +34,16 @@ export default function HomeScreen() {
       >
         {/* Header */}
         <LinearGradient colors={['#0f2d5e', '#1a4a8a']} style={styles.header}>
-          <Text style={styles.greeting}>আস্সালামু আলাইকুম</Text>
-          <Text style={styles.headerTitle}>ইয়াকিন গ্রুপ</Text>
-          <Text style={styles.headerSub}>ব্যবসা ব্যবস্থাপনা সিস্টেম</Text>
+          <View style={styles.headerRow}>
+            <View>
+              <Text style={styles.greeting}>আস্সালামু আলাইকুম</Text>
+              <Text style={styles.headerTitle}>ইয়াকিন গ্রুপ</Text>
+              <Text style={styles.headerSub}>ব্যবসা ব্যবস্থাপনা সিস্টেম</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push('/notifications')} style={styles.bellBtn}>
+              <Bell size={22} color="#fff" strokeWidth={2} />
+            </TouchableOpacity>
+          </View>
         </LinearGradient>
 
         <View style={styles.content}>
@@ -80,9 +88,11 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   header: { paddingTop: 20, paddingBottom: 28, paddingHorizontal: 20 },
+  headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   greeting: { color: 'rgba(255,255,255,0.65)', fontSize: 13, marginBottom: 4 },
   headerTitle: { color: '#fff', fontSize: 22, fontWeight: '800', marginBottom: 2 },
   headerSub: { color: 'rgba(255,255,255,0.60)', fontSize: 12 },
+  bellBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   content: { padding: 16, gap: 4 },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: '#0e1523', marginTop: 12, marginBottom: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 4 },
