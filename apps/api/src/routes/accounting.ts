@@ -163,4 +163,89 @@ export async function accountingRoutes(fastify: FastifyInstance): Promise<void> 
       return sendSuccess(reply, { accounts, totalDebit, totalCredit, isBalanced: totalDebit === totalCredit })
     }
   )
+
+  // GET /api/accounting/profit-loss?from=&to=
+  fastify.get('/profit-loss', { preHandler: [authenticate, requirePermission('accounting:read')] },
+    async (request: FastifyRequest<{ Querystring: { from?: string; to?: string } }>, reply: FastifyReply) => {
+      const { from, to } = request.query
+      const dateFilter = from || to ? { gte: from ? new Date(from) : undefined, lte: to ? new Date(to) : undefined } : undefined
+
+      const incomeAccounts = await fastify.prisma.account.findMany({
+        where: { type: 'INCOME', isActive: true },
+        orderBy: { code: 'asc' },
+      })
+      const expenseAccounts = await fastify.prisma.account.findMany({
+        where: { type: 'EXPENSE', isActive: true },
+        orderBy: { code: 'asc' },
+      })
+
+      // If date filter, compute from journal lines; otherwise use balance
+      const getNetBalance = async (accountIds: string[]) => {
+        if (!dateFilter) return null
+        const agg = await fastify.prisma.journalLine.groupBy({
+          by: ['accountId'],
+          where: { accountId: { in: accountIds }, entry: { isPosted: true, date: dateFilter } },
+          _sum: { debit: true, credit: true },
+        })
+        return agg
+      }
+
+      let incomeItems, expenseItems
+
+      if (dateFilter) {
+        const incomeAgg = await getNetBalance(incomeAccounts.map(a => a.id))
+        const expenseAgg = await getNetBalance(expenseAccounts.map(a => a.id))
+        incomeItems = incomeAccounts.map(a => {
+          const agg = incomeAgg?.find(x => x.accountId === a.id)
+          const balance = (agg?._sum.credit ?? 0) - (agg?._sum.debit ?? 0)
+          return { ...a, balance }
+        }).filter(a => a.balance !== 0)
+        expenseItems = expenseAccounts.map(a => {
+          const agg = expenseAgg?.find(x => x.accountId === a.id)
+          const balance = (agg?._sum.debit ?? 0) - (agg?._sum.credit ?? 0)
+          return { ...a, balance }
+        }).filter(a => a.balance !== 0)
+      } else {
+        incomeItems = incomeAccounts.filter(a => a.balance !== 0)
+        expenseItems = expenseAccounts.filter(a => a.balance !== 0)
+      }
+
+      const totalIncome = incomeItems.reduce((s, a) => s + a.balance, 0)
+      const totalExpense = expenseItems.reduce((s, a) => s + a.balance, 0)
+      const netProfit = totalIncome - totalExpense
+
+      return sendSuccess(reply, { incomeAccounts: incomeItems, expenseAccounts: expenseItems, totalIncome, totalExpense, netProfit })
+    }
+  )
+
+  // GET /api/accounting/balance-sheet
+  fastify.get('/balance-sheet', { preHandler: [authenticate, requirePermission('accounting:read')] },
+    async (_request: FastifyRequest, reply: FastifyReply) => {
+      const accounts = await fastify.prisma.account.findMany({
+        where: { isActive: true, balance: { not: 0 } },
+        orderBy: { code: 'asc' },
+      })
+
+      const assets = accounts.filter(a => a.type === 'ASSET')
+      const liabilities = accounts.filter(a => a.type === 'LIABILITY')
+      const equity = accounts.filter(a => a.type === 'EQUITY')
+
+      const totalAssets = assets.reduce((s, a) => s + a.balance, 0)
+      const totalLiabilities = liabilities.reduce((s, a) => s + a.balance, 0)
+      const totalEquity = equity.reduce((s, a) => s + a.balance, 0)
+
+      // Retained earnings = income - expense
+      const incomeAccounts = accounts.filter(a => a.type === 'INCOME')
+      const expenseAccounts = accounts.filter(a => a.type === 'EXPENSE')
+      const retainedEarnings = incomeAccounts.reduce((s, a) => s + a.balance, 0) - expenseAccounts.reduce((s, a) => s + a.balance, 0)
+
+      return sendSuccess(reply, {
+        assets, liabilities, equity,
+        totalAssets, totalLiabilities, totalEquity,
+        retainedEarnings,
+        totalLiabilitiesAndEquity: totalLiabilities + totalEquity + retainedEarnings,
+        isBalanced: totalAssets === totalLiabilities + totalEquity + retainedEarnings,
+      })
+    }
+  )
 }

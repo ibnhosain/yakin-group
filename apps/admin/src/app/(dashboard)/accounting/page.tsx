@@ -20,9 +20,28 @@ const VOUCHER_TYPE_BN: Record<string, string> = {
   JOURNAL: 'জার্নাল', PAYMENT: 'পেমেন্ট', RECEIPT: 'রসিদ', CONTRA: 'কন্ট্রা',
 }
 
+interface LedgerLine {
+  id: string; debit: number; credit: number; narration?: string; runningBalance: number
+  entry: { refNo: string; date: string; description: string }
+}
+interface PnLData {
+  incomeAccounts: AccountListItem[]; expenseAccounts: AccountListItem[]
+  totalIncome: number; totalExpense: number; netProfit: number
+}
+interface BalanceSheetData {
+  assets: AccountListItem[]; liabilities: AccountListItem[]; equity: AccountListItem[]
+  totalAssets: number; totalLiabilities: number; totalEquity: number
+  retainedEarnings: number; totalLiabilitiesAndEquity: number; isBalanced: boolean
+}
+
 export default function AccountingPage() {
   const qc = useQueryClient()
-  const [tab, setTab] = useState<'overview' | 'accounts' | 'journal'>('overview')
+  const [tab, setTab] = useState<'overview' | 'accounts' | 'journal' | 'ledger' | 'pnl' | 'balancesheet'>('overview')
+  const [ledgerAccountId, setLedgerAccountId] = useState('')
+  const [ledgerFrom, setLedgerFrom] = useState('')
+  const [ledgerTo, setLedgerTo] = useState('')
+  const [pnlFrom, setPnlFrom] = useState('')
+  const [pnlTo, setPnlTo] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [jForm, setJForm] = useState({
     date: new Date().toISOString().slice(0, 10),
@@ -42,7 +61,37 @@ export default function AccountingPage() {
   const { data: accounts } = useQuery({
     queryKey: ['accounts'],
     queryFn: () => api.get<{ data: AccountListItem[] }>('/api/accounting/accounts').then(r => r.data.data),
-    enabled: tab === 'accounts' || (tab === 'journal' && showForm),
+    enabled: tab === 'accounts' || (tab === 'journal' && showForm) || tab === 'ledger',
+  })
+
+  const { data: ledger, refetch: refetchLedger, isFetching: ledgerFetching } = useQuery({
+    queryKey: ['ledger', ledgerAccountId, ledgerFrom, ledgerTo],
+    queryFn: () => {
+      const params = new URLSearchParams()
+      if (ledgerFrom) params.set('from', ledgerFrom)
+      if (ledgerTo) params.set('to', ledgerTo)
+      return api.get<{ data: { account: AccountListItem; lines: LedgerLine[]; closingBalance: number } }>(
+        `/api/accounting/ledger/${ledgerAccountId}${params.toString() ? '?' + params : ''}`
+      ).then(r => r.data.data)
+    },
+    enabled: false,
+  })
+
+  const { data: pnl, refetch: refetchPnl, isFetching: pnlFetching } = useQuery({
+    queryKey: ['pnl', pnlFrom, pnlTo],
+    queryFn: () => {
+      const params = new URLSearchParams()
+      if (pnlFrom) params.set('from', pnlFrom)
+      if (pnlTo) params.set('to', pnlTo)
+      return api.get<{ data: PnLData }>(`/api/accounting/profit-loss${params.toString() ? '?' + params : ''}`).then(r => r.data.data)
+    },
+    enabled: tab === 'pnl',
+  })
+
+  const { data: balanceSheet } = useQuery({
+    queryKey: ['balance-sheet'],
+    queryFn: () => api.get<{ data: BalanceSheetData }>('/api/accounting/balance-sheet').then(r => r.data.data),
+    enabled: tab === 'balancesheet',
   })
 
   const { data: journalEntries } = useQuery({
@@ -107,11 +156,18 @@ export default function AccountingPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit">
-        {(['overview', 'accounts', 'journal'] as const).map(t => (
+      <div className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit flex-wrap">
+        {([
+          ['overview', 'সারসংক্ষেপ'],
+          ['accounts', 'অ্যাকাউন্টস'],
+          ['journal', 'জার্নাল'],
+          ['ledger', 'খতিয়ান'],
+          ['pnl', 'লাভ-ক্ষতি'],
+          ['balancesheet', 'ব্যালেন্স শিট'],
+        ] as const).map(([t, label]) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-1.5 rounded-md text-xs font-semibold font-bengali transition ${tab === t ? 'bg-white shadow-sm text-[#0f2d5e]' : 'text-gray-500 hover:text-gray-700'}`}>
-            {t === 'overview' ? 'সারসংক্ষেপ' : t === 'accounts' ? 'চার্ট অব অ্যাকাউন্টস' : 'জার্নাল এন্ট্রি'}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold font-bengali transition ${tab === t ? 'bg-white shadow-sm text-[#0f2d5e]' : 'text-gray-500 hover:text-gray-700'}`}>
+            {label}
           </button>
         ))}
       </div>
@@ -379,6 +435,261 @@ export default function AccountingPage() {
                     {journalMutation.isPending && <Loader2 size={14} className="animate-spin" />}
                     সংরক্ষণ করুন
                   </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {/* Ledger tab */}
+      {tab === 'ledger' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-gray-100 p-5">
+            <h2 className="text-sm font-bold text-[#0e1523] font-bengali mb-4">অ্যাকাউন্ট খতিয়ান</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div className="sm:col-span-2">
+                <label className="text-xs text-gray-500 font-bengali block mb-1">অ্যাকাউন্ট *</label>
+                <select className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30 font-bengali"
+                  value={ledgerAccountId} onChange={e => setLedgerAccountId(e.target.value)}>
+                  <option value="">— বেছে নিন —</option>
+                  {(accounts ?? []).map(a => <option key={a.id} value={a.id}>{a.code} — {a.nameBn ?? a.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 font-bengali block mb-1">শুরু</label>
+                <input type="date" className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30"
+                  value={ledgerFrom} onChange={e => setLedgerFrom(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 font-bengali block mb-1">শেষ</label>
+                <input type="date" className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30"
+                  value={ledgerTo} onChange={e => setLedgerTo(e.target.value)} />
+              </div>
+            </div>
+            <button onClick={() => refetchLedger()} disabled={!ledgerAccountId || ledgerFetching}
+              className="mt-3 flex items-center gap-2 px-4 py-2 bg-[#0f2d5e] text-white rounded-lg text-sm font-bengali disabled:opacity-50 hover:bg-[#1a3f7a] transition">
+              {ledgerFetching && <Loader2 size={14} className="animate-spin" />} দেখুন
+            </button>
+          </div>
+
+          {ledger && (
+            <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+              <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-[#0e1523] font-bengali">{ledger.account.nameBn ?? ledger.account.name}</span>
+                  <span className="ml-2 text-xs text-gray-400 font-mono">{ledger.account.code}</span>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-gray-400 font-bengali">সমাপনী ব্যালেন্স</p>
+                  <p className={`text-sm font-bold font-bengali ${ledger.closingBalance >= 0 ? 'text-[#0f2d5e]' : 'text-red-600'}`}>
+                    {formatTaka(Math.abs(ledger.closingBalance))} {ledger.closingBalance >= 0 ? 'Dr' : 'Cr'}
+                  </p>
+                </div>
+              </div>
+              {ledger.lines.length === 0 ? (
+                <p className="text-center text-gray-400 font-bengali text-sm py-10">এই সময়কালে কোনো এন্ট্রি নেই</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-gray-50 border-b border-gray-100">
+                        <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 font-bengali">তারিখ</th>
+                        <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 font-bengali">রেফ</th>
+                        <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 font-bengali">বিবরণ</th>
+                        <th className="px-4 py-2 text-right text-xs font-semibold text-gray-500 font-bengali">ডেবিট</th>
+                        <th className="px-4 py-2 text-right text-xs font-semibold text-gray-500 font-bengali">ক্রেডিট</th>
+                        <th className="px-4 py-2 text-right text-xs font-semibold text-gray-500 font-bengali">ব্যালেন্স</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {ledger.lines.map(line => (
+                        <tr key={line.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-2 text-xs text-gray-500">{formatDate(line.entry.date)}</td>
+                          <td className="px-4 py-2 text-xs font-mono text-gray-400">{line.entry.refNo}</td>
+                          <td className="px-4 py-2 text-xs text-gray-700 font-bengali max-w-xs truncate">{line.entry.description}</td>
+                          <td className="px-4 py-2 text-right text-xs text-emerald-700 font-bengali">{line.debit ? formatTaka(line.debit) : '—'}</td>
+                          <td className="px-4 py-2 text-right text-xs text-red-600 font-bengali">{line.credit ? formatTaka(line.credit) : '—'}</td>
+                          <td className={`px-4 py-2 text-right text-xs font-bold font-bengali ${line.runningBalance >= 0 ? 'text-[#0f2d5e]' : 'text-red-600'}`}>
+                            {formatTaka(Math.abs(line.runningBalance))}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* P&L tab */}
+      {tab === 'pnl' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-gray-100 p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-bold text-[#0e1523] font-bengali">লাভ-ক্ষতি হিসাব</h2>
+            </div>
+            <div className="flex gap-3 items-end flex-wrap">
+              <div>
+                <label className="text-xs text-gray-500 font-bengali block mb-1">শুরু</label>
+                <input type="date" className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30"
+                  value={pnlFrom} onChange={e => setPnlFrom(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 font-bengali block mb-1">শেষ</label>
+                <input type="date" className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30"
+                  value={pnlTo} onChange={e => setPnlTo(e.target.value)} />
+              </div>
+              <button onClick={() => refetchPnl()} disabled={pnlFetching}
+                className="flex items-center gap-2 px-4 py-2 bg-[#0f2d5e] text-white rounded-lg text-sm font-bengali disabled:opacity-50 hover:bg-[#1a3f7a] transition">
+                {pnlFetching && <Loader2 size={14} className="animate-spin" />} ফিল্টার
+              </button>
+            </div>
+          </div>
+
+          {pnl && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Income */}
+              <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                <div className="px-5 py-3 bg-emerald-50 border-b border-emerald-100">
+                  <h3 className="text-sm font-bold text-emerald-800 font-bengali">আয়</h3>
+                </div>
+                <div className="divide-y divide-gray-50">
+                  {pnl.incomeAccounts.map(a => (
+                    <div key={a.id} className="px-5 py-2.5 flex justify-between">
+                      <span className="text-sm font-bengali text-gray-700">{a.nameBn ?? a.name}</span>
+                      <span className="text-sm font-bold text-emerald-700 font-bengali">{formatTaka(a.balance)}</span>
+                    </div>
+                  ))}
+                  {pnl.incomeAccounts.length === 0 && <p className="px-5 py-4 text-sm text-gray-400 font-bengali">কোনো আয় নেই</p>}
+                </div>
+                <div className="px-5 py-3 bg-emerald-50 border-t border-emerald-100 flex justify-between">
+                  <span className="text-sm font-bold text-emerald-800 font-bengali">মোট আয়</span>
+                  <span className="text-sm font-bold text-emerald-800 font-bengali">{formatTaka(pnl.totalIncome)}</span>
+                </div>
+              </div>
+
+              {/* Expense */}
+              <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                <div className="px-5 py-3 bg-red-50 border-b border-red-100">
+                  <h3 className="text-sm font-bold text-red-800 font-bengali">ব্যয়</h3>
+                </div>
+                <div className="divide-y divide-gray-50">
+                  {pnl.expenseAccounts.map(a => (
+                    <div key={a.id} className="px-5 py-2.5 flex justify-between">
+                      <span className="text-sm font-bengali text-gray-700">{a.nameBn ?? a.name}</span>
+                      <span className="text-sm font-bold text-red-700 font-bengali">{formatTaka(a.balance)}</span>
+                    </div>
+                  ))}
+                  {pnl.expenseAccounts.length === 0 && <p className="px-5 py-4 text-sm text-gray-400 font-bengali">কোনো ব্যয় নেই</p>}
+                </div>
+                <div className="px-5 py-3 bg-red-50 border-t border-red-100 flex justify-between">
+                  <span className="text-sm font-bold text-red-800 font-bengali">মোট ব্যয়</span>
+                  <span className="text-sm font-bold text-red-800 font-bengali">{formatTaka(pnl.totalExpense)}</span>
+                </div>
+              </div>
+
+              {/* Net profit */}
+              <div className={`md:col-span-2 rounded-xl p-5 flex items-center justify-between ${pnl.netProfit >= 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-red-50 border border-red-200'}`}>
+                <div>
+                  <p className="text-sm text-gray-600 font-bengali">{pnl.netProfit >= 0 ? 'নিট মুনাফা' : 'নিট ক্ষতি'}</p>
+                  <p className="text-xs text-gray-400 font-bengali mt-0.5">মোট আয় − মোট ব্যয়</p>
+                </div>
+                <p className={`text-2xl font-bold font-bengali ${pnl.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                  {pnl.netProfit >= 0 ? '' : '(−) '}{formatTaka(Math.abs(pnl.netProfit))}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Balance Sheet tab */}
+      {tab === 'balancesheet' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#0e1523] font-bengali">ব্যালেন্স শিট</h2>
+            {balanceSheet && (
+              <span className={`text-xs px-3 py-1 rounded-full font-bengali font-semibold ${balanceSheet.isBalanced ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                {balanceSheet.isBalanced ? 'ব্যালেন্সড' : 'ব্যালেন্সড নয়'}
+              </span>
+            )}
+          </div>
+
+          {balanceSheet && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Assets */}
+              <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                <div className="px-5 py-3 bg-blue-50 border-b border-blue-100">
+                  <h3 className="text-sm font-bold text-blue-800 font-bengali">সম্পদ</h3>
+                </div>
+                <div className="divide-y divide-gray-50">
+                  {balanceSheet.assets.map(a => (
+                    <div key={a.id} className="px-5 py-2.5 flex justify-between">
+                      <div>
+                        <span className="text-xs font-mono text-gray-400 mr-2">{a.code}</span>
+                        <span className="text-sm font-bengali text-gray-700">{a.nameBn ?? a.name}</span>
+                      </div>
+                      <span className="text-sm font-bold text-blue-700 font-bengali">{formatTaka(a.balance)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="px-5 py-3 bg-blue-50 border-t border-blue-100 flex justify-between">
+                  <span className="text-sm font-bold text-blue-800 font-bengali">মোট সম্পদ</span>
+                  <span className="text-sm font-bold text-blue-800 font-bengali">{formatTaka(balanceSheet.totalAssets)}</span>
+                </div>
+              </div>
+
+              {/* Liabilities + Equity */}
+              <div className="space-y-3">
+                <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                  <div className="px-5 py-3 bg-amber-50 border-b border-amber-100">
+                    <h3 className="text-sm font-bold text-amber-800 font-bengali">দায়</h3>
+                  </div>
+                  <div className="divide-y divide-gray-50">
+                    {balanceSheet.liabilities.map(a => (
+                      <div key={a.id} className="px-5 py-2.5 flex justify-between">
+                        <div>
+                          <span className="text-xs font-mono text-gray-400 mr-2">{a.code}</span>
+                          <span className="text-sm font-bengali text-gray-700">{a.nameBn ?? a.name}</span>
+                        </div>
+                        <span className="text-sm font-bold text-amber-700 font-bengali">{formatTaka(a.balance)}</span>
+                      </div>
+                    ))}
+                    {balanceSheet.liabilities.length === 0 && <p className="px-5 py-3 text-sm text-gray-400 font-bengali">কোনো দায় নেই</p>}
+                  </div>
+                  <div className="px-5 py-2.5 bg-amber-50 border-t border-amber-100 flex justify-between">
+                    <span className="text-sm font-bold text-amber-800 font-bengali">মোট দায়</span>
+                    <span className="text-sm font-bold text-amber-800 font-bengali">{formatTaka(balanceSheet.totalLiabilities)}</span>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                  <div className="px-5 py-3 bg-purple-50 border-b border-purple-100">
+                    <h3 className="text-sm font-bold text-purple-800 font-bengali">মূলধন (ইকুইটি)</h3>
+                  </div>
+                  <div className="divide-y divide-gray-50">
+                    {balanceSheet.equity.map(a => (
+                      <div key={a.id} className="px-5 py-2.5 flex justify-between">
+                        <div>
+                          <span className="text-xs font-mono text-gray-400 mr-2">{a.code}</span>
+                          <span className="text-sm font-bengali text-gray-700">{a.nameBn ?? a.name}</span>
+                        </div>
+                        <span className="text-sm font-bold text-purple-700 font-bengali">{formatTaka(a.balance)}</span>
+                      </div>
+                    ))}
+                    <div className="px-5 py-2.5 flex justify-between bg-gray-50">
+                      <span className="text-sm font-bengali text-gray-600">ধারণকৃত আয়</span>
+                      <span className={`text-sm font-bold font-bengali ${balanceSheet.retainedEarnings >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                        {formatTaka(Math.abs(balanceSheet.retainedEarnings))} {balanceSheet.retainedEarnings >= 0 ? '' : '(ক্ষতি)'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="px-5 py-2.5 bg-purple-50 border-t border-purple-100 flex justify-between">
+                    <span className="text-sm font-bold text-purple-800 font-bengali">মোট দায় + মূলধন</span>
+                    <span className="text-sm font-bold text-purple-800 font-bengali">{formatTaka(balanceSheet.totalLiabilitiesAndEquity)}</span>
+                  </div>
                 </div>
               </div>
             </div>
