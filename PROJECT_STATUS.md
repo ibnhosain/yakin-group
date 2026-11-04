@@ -1,7 +1,7 @@
 # Yakin Group — Project Status & Handoff
 
 > এই ফাইল প্রতিটি কাজের শেষে আপডেট করতে হবে।  
-> Last updated: 2026-11-04 (session 2)
+> Last updated: 2026-11-04 (session 3)
 
 ---
 
@@ -127,7 +127,10 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 - [x] `PATCH /api/hr/employees/:id` — ✅ done
 - [x] `PATCH /api/businesses/:id` — ✅ done (includes status change)
 - [ ] `GET /api/accounting/journal-entries/:id` — single entry detail
-- [ ] `POST /api/members/:id` — member update route missing
+- [x] `PATCH /api/members/:id` — member update route fixed ($transaction for user+member fields) ✅
+- [x] `POST /api/projects/:id/tasks` + `PATCH /:id/tasks/:taskId` ✅
+- [x] `POST /api/projects/:id/milestones` + `PATCH /:id/milestones/:milestoneId` ✅
+- [x] `POST /api/properties/:id/transactions` ✅ (valuation_update also updates currentValue)
 
 #### 2. Admin UI — Missing pages/features
 - [x] `/investors/[id]` — field names fixed, edit modal added, bank info section ✅
@@ -135,9 +138,9 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 - [x] `/businesses/[id]` — status toggle + edit modal ✅
 - [x] `/documents/[id]` — now uses GET /api/documents/:id directly ✅
 - [x] `/accounting` — journal Post button added ✅
-- [ ] `/projects/[id]` — task add/edit, milestone add/edit
-- [ ] `/properties/[id]` — transaction (buy/sell) যোগ করা
-- [ ] `/members/[id]` — edit form নেই
+- [x] `/projects/[id]` — task add form (title/priority/dueDate), milestone add form, task status toggle ✅
+- [x] `/properties/[id]` — "লেনদেন যোগ করুন" modal (type/amount/date/description) ✅
+- [x] `/members/[id]` — edit modal (all user+member fields) ✅
 
 #### 3. Mobile App (Expo)
 - [ ] `apps/mobile/` — সব screen বাকি (শুধু boilerplate আছে)
