@@ -250,5 +250,6 @@ PROJECT_STATUS.md          ← এই ফাইল — আপডেট রাখ
 | 2026-11-04 | Schema mismatch fix (businesses/investors/employees), journal entry form |
 | 2026-11-04 | Auto-deploy চালু (render.yaml), PROJECT_STATUS.md তৈরি |
 | 2026-11-04 | PATCH routes (investors/employees/businesses), GET documents/:id, edit modals on detail pages, journal Post button |
+| 2026-12-19 | ঋণের migration (`20261219120000_loans_and_late_status` — loans, loan_products, loan_repayments + HR হাজিরার LATE; schema-য় ছিল, migration ছিল না) |
 | 2026-12-19 | Render Singapore-এ (নতুন নাম yakin-group-api/admin), ডেটাবেস Neon-এ, health check `/health` |
 | 2026-12-19 | লোগো, প্রিমিয়াম নকশা (login, মেনু, উপরের বার, ড্যাশবোর্ড, সব পাতার কার্ড/বোতাম/ছক), মোবাইলের আইকন ও splash, `/api/auth/me` ঠিক |
