@@ -44,8 +44,13 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 - Platform: **Render.com**
 - Config: `render.yaml` (root)
 - Auto-deploy: ✅ চালু — `git push` করলেই Render নিজে deploy করবে
-- API URL: `https://yakin-api-owex.onrender.com`
-- Admin URL: `https://yakin-admin.onrender.com`
+- Region: **Singapore** (২০২৬-১২-১৯ থেকে — আগে Oregon; region বদলানো যায় না, তাই নতুন service)
+- API URL: `https://yakin-group-api.onrender.com` (আগে `yakin-api-owex`)
+- Admin URL: `https://yakin-group-admin.onrender.com` (আগে `yakin-admin`)
+- Database: **Neon** (Singapore) — `DATABASE_URL` Render dashboard-এ (render.yaml-এ `sync: false`), Neon-এর **pooling ছাড়া** ঠিকানা
+  (Prisma migrate-এর জন্য)। Render-এর ফ্রি ডেটাবেস ৩০ দিনে মুছে যায় — আগেরটা (`yakin-db`) এভাবেই গেছে।
+- প্রথম admin-এর password: Render → yakin-group-api → Environment → `SEED_ADMIN_PASSWORD`
+- মোবাইল app: `EXPO_PUBLIC_API_URL=https://yakin-group-api.onrender.com`
 
 > **Note:** `render.yaml` পরিবর্তনের পর Render dashboard থেকে একবার Blueprint sync করতে হবে।
 
@@ -241,4 +246,5 @@ PROJECT_STATUS.md          ← এই ফাইল — আপডেট রাখ
 | 2026-11-04 | Schema mismatch fix (businesses/investors/employees), journal entry form |
 | 2026-11-04 | Auto-deploy চালু (render.yaml), PROJECT_STATUS.md তৈরি |
 | 2026-11-04 | PATCH routes (investors/employees/businesses), GET documents/:id, edit modals on detail pages, journal Post button |
+| 2026-12-19 | Render Singapore-এ (নতুন নাম yakin-group-api/admin), ডেটাবেস Neon-এ, health check `/health` |
 | 2026-12-19 | লোগো, প্রিমিয়াম নকশা (login, মেনু, উপরের বার, ড্যাশবোর্ড, সব পাতার কার্ড/বোতাম/ছক), মোবাইলের আইকন ও splash, `/api/auth/me` ঠিক |

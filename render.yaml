@@ -1,24 +1,28 @@
+# Render Blueprint — দুটো service, Singapore-এ (বাংলাদেশের সবচেয়ে কাছে; region পরে বদলানো যায় না)।
+# ডেটাবেস Neon-এ (Render-এর ফ্রি ডেটাবেস ৩০ দিনে মুছে যায়) — DATABASE_URL Render dashboard-এ বসাতে হয়
+# (Neon → Connect → "Connection pooling" বন্ধ করে যে ঠিকানা আসে; Prisma migrate-এর জন্য সরাসরি সংযোগ লাগে)।
+# নাম বদলালে URL-ও বদলায় — তখন নিচের ALLOWED_ORIGINS ও NEXT_PUBLIC_API_URL মিলিয়ে দিতে হবে।
 services:
   - type: web
-    name: yakin-api
+    name: yakin-group-api            # → https://yakin-group-api.onrender.com
     runtime: node
+    region: singapore
     plan: free
     autoDeploy: true
     buildCommand: npm install -g pnpm@9 && NODE_ENV=development pnpm install --frozen-lockfile && pnpm db:generate && pnpm --filter @yakin/api build
     startCommand: pnpm db:migrate:prod && pnpm db:seed && node apps/api/dist/index.js
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: yakin-db
-          property: connectionString
+        sync: false                  # Neon-এর ঠিকানা — Blueprint বানানোর সময় Render জিজ্ঞেস করবে
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
       - key: ALLOWED_ORIGINS
-        value: https://yakin-admin.onrender.com
+        value: https://yakin-group-admin.onrender.com
       - key: BCRYPT_ROUNDS
         value: "12"
       - key: JWT_ACCESS_EXPIRES_IN
@@ -30,11 +34,12 @@ services:
       - key: SEED_ADMIN_EMAIL
         value: admin@yakingroup.com
       - key: SEED_ADMIN_PASSWORD
-        generateValue: true
+        generateValue: true          # প্রথম admin-এর password — Render-এ yakin-group-api → Environment-এ দেখা যায়
 
   - type: web
-    name: yakin-admin
+    name: yakin-group-admin          # → https://yakin-group-admin.onrender.com
     runtime: node
+    region: singapore
     plan: free
     autoDeploy: true
     buildCommand: npm install -g pnpm@9 && NODE_ENV=development pnpm install --frozen-lockfile && pnpm --filter @yakin/admin build
@@ -43,10 +48,4 @@ services:
       - key: NODE_ENV
         value: production
       - key: NEXT_PUBLIC_API_URL
-        value: https://yakin-api-owex.onrender.com
-
-databases:
-  - name: yakin-db
-    plan: free
-    databaseName: yakin_group
-    user: yakin_admin
+        value: https://yakin-group-api.onrender.com
