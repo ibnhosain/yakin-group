@@ -15,3 +15,6 @@ android
 ios
 *.tsbuildinfo
 .neon
+
+# নিজের কম্পিউটারের গোপন নোট (GitHub-এ নয়)
+.local/
