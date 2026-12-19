@@ -60,7 +60,7 @@ export default function NewEmployeePage() {
       bankAccountNo: form.bankAccountNo || undefined,
       bankName: form.bankName || undefined,
     }),
-    onSuccess: (res: { data: { data: { id: string } } }) => router.push(`/hr/${res.data.data.id}`),
+    onSuccess: (res: { data: { data: { id: string } } }) => router.push(`/hr/detail?id=${res.data.data.id}`),
     onError: (e: { response?: { data?: { messageBn?: string; message?: string } } }) => {
       setError(e.response?.data?.messageBn ?? e.response?.data?.message ?? 'ত্রুটি হয়েছে')
     },

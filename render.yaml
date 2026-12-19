@@ -22,7 +22,7 @@ services:
       - key: JWT_REFRESH_SECRET
         generateValue: true
       - key: ALLOWED_ORIGINS
-        value: https://yakin-group-admin.onrender.com
+        value: https://yakin-group.onrender.com
       - key: BCRYPT_ROUNDS
         value: "12"
       - key: JWT_ACCESS_EXPIRES_IN
@@ -36,16 +36,14 @@ services:
       - key: SEED_ADMIN_PASSWORD
         generateValue: true          # প্রথম admin-এর password — Render-এ yakin-group-api → Environment-এ দেখা যায়
 
+  # Admin — Render Static Site: ফ্রি, কখনো ঘুমায় না, ৭৫০ ঘণ্টার হিসাবে পড়ে না (২০২৬-১২-১৯ থেকে; আগে web service yakin-group-admin)।
+  # next.config-এ output: 'export' → apps/admin/out; খুঁটিনাটির পাতা /<বিভাগ>/detail/?id=…
   - type: web
-    name: yakin-group-admin          # → https://yakin-group-admin.onrender.com
-    runtime: node
-    region: singapore
-    plan: free
+    name: yakin-group                # → https://yakin-group.onrender.com
+    runtime: static
     autoDeploy: true
     buildCommand: npm install -g pnpm@9 && NODE_ENV=development pnpm install --frozen-lockfile && pnpm --filter @yakin/admin build
-    startCommand: pnpm --filter @yakin/admin start
+    staticPublishPath: ./apps/admin/out
     envVars:
-      - key: NODE_ENV
-        value: production
       - key: NEXT_PUBLIC_API_URL
         value: https://yakin-group-api.onrender.com

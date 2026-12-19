@@ -46,7 +46,9 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 - Auto-deploy: ✅ চালু — `git push` করলেই Render নিজে deploy করবে
 - Region: **Singapore** (২০২৬-১২-১৯ থেকে — আগে Oregon; region বদলানো যায় না, তাই নতুন service)
 - API URL: `https://yakin-group-api.onrender.com` (আগে `yakin-api-owex`)
-- Admin URL: `https://yakin-group-admin.onrender.com` (আগে `yakin-admin`)
+- Admin URL: **`https://yakin-group.onrender.com`** — Render **Static Site** (ফ্রি, ঘুমায় না, ঘণ্টার হিসাবে পড়ে না; ২০২৬-১২-১৯ থেকে, আগে web service `yakin-group-admin`)।
+  `next.config`-এ `output: 'export'`; খুঁটিনাটির পাতা `/<বিভাগ>/detail/?id=…` (আগে `/<বিভাগ>/[id]` — static-এ চলে না)। নতুন খুঁটিনাটির পাতাও এভাবেই।
+- API সারাক্ষণ জাগানো: UptimeRobot (ফ্রি) প্রতি ৫ মিনিটে `https://yakin-group-api.onrender.com/health` — মাসে ৭৪৪ ঘণ্টা, ফ্রি ৭৫০-এর ভেতরে। **আর কোনো ফ্রি web service চালু করবেন না** (ঘণ্টা ফুরোলে সব বন্ধ)।
 - Database: **Neon** (Singapore) — `DATABASE_URL` Render dashboard-এ (render.yaml-এ `sync: false`), Neon-এর **pooling ছাড়া** ঠিকানা
   (Prisma migrate-এর জন্য)। Render-এর ফ্রি ডেটাবেস ৩০ দিনে মুছে যায় — আগেরটা (`yakin-db`) এভাবেই গেছে।
 - Neon project: **yakin-group** (`small-moon-86308945`, org `org-winter-mountain-79006775`, branch `production`, Postgres 18) — `neon init` দিয়ে জোড়া, ID `.neon`-এ (git-এ নয়)।
@@ -251,6 +253,7 @@ PROJECT_STATUS.md          ← এই ফাইল — আপডেট রাখ
 | 2026-11-04 | Schema mismatch fix (businesses/investors/employees), journal entry form |
 | 2026-11-04 | Auto-deploy চালু (render.yaml), PROJECT_STATUS.md তৈরি |
 | 2026-11-04 | PATCH routes (investors/employees/businesses), GET documents/:id, edit modals on detail pages, journal Post button |
+| 2026-12-19 | Admin → Render Static Site `yakin-group` (খুঁটিনাটির পাতা `detail?id=`), API সারাক্ষণ জাগানো UptimeRobot দিয়ে; সভার তালিকার bug (`type=upcoming/past` সময় ধরে) ঠিক |
 | 2026-12-19 | মেনু বড় ও উজ্জ্বল (লেখা ১৬px সাদা, আইকন আকাশি, বেছে নেওয়া পাতা সোনালি, ভাগের শিরোনাম মোটা সোনালি), মেনুতে "পাসওয়ার্ড বদলান"; মোবাইল app-এ `change-password` পর্দা (প্রোফাইল → নিরাপত্তা), প্রোফাইলের ভূমিকার নাম ঠিক |
 | 2026-12-19 | Admin-এ "পাসওয়ার্ড বদলান" পাতা (`/account/password` — মেনুর নামের পাশে চাবি, উপরের বারের নাম, সেটিংস → নিরাপত্তা); নিয়মের চেকলিস্ট, বদলের পরে নিজে থেকে আবার লগইন; server-এর বার্তা বাংলায় |
 | 2026-12-19 | ঋণের migration (`20261219120000_loans_and_late_status` — loans, loan_products, loan_repayments + HR হাজিরার LATE; schema-য় ছিল, migration ছিল না) |

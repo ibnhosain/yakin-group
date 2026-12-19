@@ -90,7 +90,7 @@ export default function InvestorsPage() {
                   </td>
                   <td className="px-4 py-3 text-xs text-gray-500">{formatDate(inv.createdAt)}</td>
                   <td className="px-4 py-3 text-center">
-                    <Link href={`/investors/${inv.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 inline-flex">
+                    <Link href={`/investors/detail?id=${inv.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 inline-flex">
                       <Eye size={15} />
                     </Link>
                   </td>

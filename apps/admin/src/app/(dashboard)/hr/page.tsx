@@ -209,7 +209,7 @@ export default function HRPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <Link href={`/hr/${emp.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 inline-flex"><Eye size={15} /></Link>
+                        <Link href={`/hr/detail?id=${emp.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 inline-flex"><Eye size={15} /></Link>
                       </td>
                     </tr>
                   ))}

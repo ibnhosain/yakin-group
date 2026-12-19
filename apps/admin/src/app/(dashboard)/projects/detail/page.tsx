@@ -1,6 +1,7 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatTaka, formatDate, toBengaliNumber } from '@yakin/utils'
@@ -31,8 +32,8 @@ const PRIORITY_BN: Record<string, string> = { LOW: 'কম', MEDIUM: 'মাঝ�
 
 const inputCls = 'w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30 focus:border-[#0f2d5e] font-bengali'
 
-export default function ProjectDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function ProjectDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const qc = useQueryClient()
 
   const [showTaskForm, setShowTaskForm] = useState(false)
@@ -261,5 +262,14 @@ export default function ProjectDetailPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /projects/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <ProjectDetailPage />
+    </Suspense>
   )
 }

@@ -71,7 +71,7 @@ export default function NewLoanPage() {
       guarantorPhone: form.guarantorPhone || undefined,
       guarantorNid: form.guarantorNid || undefined,
     }),
-    onSuccess: (res) => router.push(`/loans/${(res.data as { data: { id: string } }).data.id}`),
+    onSuccess: (res) => router.push(`/loans/detail?id=${(res.data as { data: { id: string } }).data.id}`),
     onError: (e: { response?: { data?: { messageBn?: string } } }) =>
       setError(e.response?.data?.messageBn ?? 'ত্রুটি হয়েছে'),
   })

@@ -73,7 +73,7 @@ export default function BusinessesPage() {
                 <span className="text-gray-700 text-xs">{biz.establishedDate ? formatDate(biz.establishedDate) : '—'}</span>
               </div>
             </div>
-            <Link href={`/businesses/${biz.id}`} className="mt-4 w-full flex items-center justify-center gap-1.5 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-50 transition font-bengali">
+            <Link href={`/businesses/detail?id=${biz.id}`} className="mt-4 w-full flex items-center justify-center gap-1.5 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-50 transition font-bengali">
               <Eye size={13} /> বিস্তারিত দেখুন
             </Link>
           </div>

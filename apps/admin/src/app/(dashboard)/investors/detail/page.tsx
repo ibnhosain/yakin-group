@@ -1,6 +1,7 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatTaka, formatDate } from '@yakin/utils'
@@ -42,8 +43,8 @@ interface InvestorDetail {
   }>;
 }
 
-export default function InvestorDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function InvestorDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState<Record<string, string>>({})
@@ -233,5 +234,14 @@ export default function InvestorDetailPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /investors/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <InvestorDetailPage />
+    </Suspense>
   )
 }

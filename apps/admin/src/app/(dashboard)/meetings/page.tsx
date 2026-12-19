@@ -96,7 +96,7 @@ export default function MeetingsPage() {
                   </div>
                 </div>
               </div>
-              <Link href={`/meetings/${meeting.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-[#0f2d5e] transition ml-2 self-start">
+              <Link href={`/meetings/detail?id=${meeting.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-[#0f2d5e] transition ml-2 self-start">
                 <Eye size={16} />
               </Link>
             </div>

@@ -1,6 +1,7 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatTaka, formatDate } from '@yakin/utils'
@@ -43,8 +44,8 @@ const TX_TYPE_COLORS: Record<string, string> = {
 
 const inputCls = 'w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2d5e]/30 focus:border-[#0f2d5e] font-bengali'
 
-export default function PropertyDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function PropertyDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const qc = useQueryClient()
 
   const [showTxModal, setShowTxModal] = useState(false)
@@ -288,5 +289,14 @@ export default function PropertyDetailPage() {
         </div>
       )}
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /properties/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <PropertyDetailPage />
+    </Suspense>
   )
 }

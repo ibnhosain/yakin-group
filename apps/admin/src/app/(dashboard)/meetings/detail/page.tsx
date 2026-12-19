@@ -1,6 +1,7 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatDateTime, formatDate } from '@yakin/utils'
@@ -27,8 +28,8 @@ const TYPE_BN: Record<string, string> = {
   COMMITTEE: 'কমিটি সভা', TEAM: 'দলীয় সভা',
 }
 
-export default function MeetingDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function MeetingDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const queryClient = useQueryClient()
   const [showStatusModal, setShowStatusModal] = useState(false)
   const [newStatus, setNewStatus] = useState('')
@@ -218,5 +219,14 @@ export default function MeetingDetailPage() {
         </div>
       )}
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /meetings/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <MeetingDetailPage />
+    </Suspense>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatTaka, formatDate, toBengaliNumber } from '@yakin/utils'
@@ -37,8 +38,8 @@ const PROJECT_STATUS_COLORS: Record<string, string> = {
   CANCELLED: 'bg-red-50 text-red-600',
 }
 
-export default function BusinessDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function BusinessDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState<Record<string, string>>({})
@@ -192,7 +193,7 @@ export default function BusinessDetailPage() {
             ) : (
               <div className="divide-y divide-gray-50">
                 {biz.projects.map(proj => (
-                  <Link key={proj.id} href={`/projects/${proj.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition">
+                  <Link key={proj.id} href={`/projects/detail?id=${proj.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition">
                     <div>
                       <p className="text-sm font-medium text-[#0e1523] font-bengali">{proj.nameBn || proj.name}</p>
                       <p className="text-xs text-gray-400 font-bengali">{formatTaka(proj.budget)}</p>
@@ -222,7 +223,7 @@ export default function BusinessDetailPage() {
             ) : (
               <div className="divide-y divide-gray-50">
                 {biz.employees.map(emp => (
-                  <Link key={emp.id} href={`/hr/${emp.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition">
+                  <Link key={emp.id} href={`/hr/detail?id=${emp.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition">
                     <div className="flex items-center gap-3">
                       <div className="w-7 h-7 rounded-full bg-[#0f2d5e]/10 flex items-center justify-center text-xs font-bold text-[#0f2d5e]">
                         {(emp.user.fullNameBn || emp.user.fullName).charAt(0)}
@@ -250,5 +251,14 @@ export default function BusinessDetailPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /businesses/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <BusinessDetailPage />
+    </Suspense>
   )
 }

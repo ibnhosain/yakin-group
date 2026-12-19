@@ -1,6 +1,7 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatTaka, formatDate } from '@yakin/utils'
@@ -48,8 +49,8 @@ interface EmployeeDetail {
   payrollRecords: Array<{ id: string; month: number; year: number; grossSalary: number; netSalary: number; status: string }>;
 }
 
-export default function EmployeeDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function EmployeeDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState<Record<string, string>>({})
@@ -293,5 +294,14 @@ export default function EmployeeDetailPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /hr/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <EmployeeDetailPage />
+    </Suspense>
   )
 }

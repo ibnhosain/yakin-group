@@ -18,3 +18,6 @@ ios
 
 # নিজের কম্পিউটারের গোপন নোট (GitHub-এ নয়)
 .local/
+
+# Admin-এর static build (Render নিজে বানায়)
+apps/admin/out/

@@ -1,6 +1,7 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatDate } from '@yakin/utils'
@@ -33,8 +34,8 @@ const OWNER_TYPE_BN: Record<string, string> = {
   BUSINESS: 'ব্যবসা', PROPERTY: 'সম্পত্তি', PROJECT: 'প্রজেক্ট',
 }
 
-export default function DocumentDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function DocumentDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const router = useRouter()
   const queryClient = useQueryClient()
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -151,5 +152,14 @@ export default function DocumentDetailPage() {
         </div>
       )}
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /documents/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <DocumentDetailPage />
+    </Suspense>
   )
 }

@@ -24,7 +24,7 @@ export default function NewPropertyPage() {
   const mutation = useMutation({
     mutationFn: (body: Record<string, unknown>) => api.post('/api/properties', body),
     onSuccess: (res: { data: { data: { id: string } } }) => {
-      router.push(`/properties/${res.data.data.id}`)
+      router.push(`/properties/detail?id=${res.data.data.id}`)
     },
     onError: (err: { response?: { data?: { messageBn?: string; message?: string } } }) => {
       setError(err.response?.data?.messageBn ?? err.response?.data?.message ?? 'ত্রুটি হয়েছে')

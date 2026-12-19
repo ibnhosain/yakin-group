@@ -140,7 +140,7 @@ export default function LoansPage() {
                   </td>
                   <td className="px-4 py-3 text-xs text-gray-500">{formatDate(loan.createdAt)}</td>
                   <td className="px-4 py-3">
-                    <Link href={`/loans/${loan.id}`} className="p-1.5 hover:bg-gray-100 rounded-lg inline-flex text-gray-500 hover:text-[#0f2d5e]">
+                    <Link href={`/loans/detail?id=${loan.id}`} className="p-1.5 hover:bg-gray-100 rounded-lg inline-flex text-gray-500 hover:text-[#0f2d5e]">
                       <Eye size={15} />
                     </Link>
                   </td>

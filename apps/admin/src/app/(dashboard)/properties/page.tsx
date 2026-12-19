@@ -94,7 +94,7 @@ export default function PropertiesPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <Link href={`/properties/${prop.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-[#0f2d5e] transition inline-flex">
+                    <Link href={`/properties/detail?id=${prop.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-[#0f2d5e] transition inline-flex">
                       <Eye size={15} />
                     </Link>
                   </td>

@@ -42,7 +42,7 @@ export default function NewInvestorPage() {
       bankAccount: form.bankAccount || undefined,
       bankBranch: form.bankBranch || undefined,
     }),
-    onSuccess: (res: { data: { data: { id: string } } }) => router.push(`/investors/${res.data.data.id}`),
+    onSuccess: (res: { data: { data: { id: string } } }) => router.push(`/investors/detail?id=${res.data.data.id}`),
     onError: (e: { response?: { data?: { messageBn?: string; message?: string } } }) => {
       setError(e.response?.data?.messageBn ?? e.response?.data?.message ?? 'ত্রুটি হয়েছে')
     },

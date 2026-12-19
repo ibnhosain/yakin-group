@@ -1,6 +1,7 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatTaka, formatDate, getStatusLabelBn } from '@yakin/utils'
@@ -27,8 +28,8 @@ function InfoRow({ label, value }: { label: string; value?: string | null }) {
   )
 }
 
-export default function MemberDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function MemberDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const router = useRouter()
   const qc = useQueryClient()
   const [statusNote, setStatusNote] = useState('')
@@ -342,5 +343,14 @@ export default function MemberDetailPage() {
         </div>
       )}
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /members/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <MemberDetailPage />
+    </Suspense>
   )
 }

@@ -24,7 +24,7 @@ export default function NewProjectPage() {
   const mutation = useMutation({
     mutationFn: (body: Record<string, unknown>) => api.post('/api/projects', body),
     onSuccess: (res: { data: { data: { id: string } } }) => {
-      router.push(`/projects/${res.data.data.id}`)
+      router.push(`/projects/detail?id=${res.data.data.id}`)
     },
     onError: (err: { response?: { data?: { messageBn?: string; message?: string } } }) => {
       setError(err.response?.data?.messageBn ?? err.response?.data?.message ?? 'ত্রুটি হয়েছে')

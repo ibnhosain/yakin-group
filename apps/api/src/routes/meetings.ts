@@ -24,12 +24,16 @@ export async function meetingRoutes(fastify: FastifyInstance): Promise<void> {
       const p = parseInt(page); const l = parseInt(limit)
       const where: Record<string, unknown> = {}
       if (status) where.status = status
-      if (type) where.type = type
+      // admin-এর ট্যাব type=upcoming|past পাঠায় (আসন্ন / আগের) — এগুলো সময় ধরে ছাঁকা; বাকিগুলো সভার ধরন (BOARD, GENERAL …)
+      const when = type === 'upcoming' || type === 'past' ? type : null
+      if (when === 'upcoming') where.scheduledAt = { gte: new Date() }
+      else if (when === 'past') where.scheduledAt = { lt: new Date() }
+      else if (type) where.type = type
 
       const [meetings, total] = await Promise.all([
         fastify.prisma.meeting.findMany({
           where, skip: (p - 1) * l, take: l,
-          orderBy: { scheduledAt: 'desc' },
+          orderBy: { scheduledAt: when === 'upcoming' ? 'asc' : 'desc' },
           include: {
             organizer: { select: { fullName: true } },
             _count: { select: { attendees: true } },

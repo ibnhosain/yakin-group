@@ -1,7 +1,8 @@
 'use client'
+import { Suspense } from 'react'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useParams, useRouter } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
 import { formatTaka, formatDate } from '@yakin/utils'
 import {
@@ -59,8 +60,8 @@ const inputCls = 'w-full px-3 py-2 rounded-lg border border-gray-200 text-sm foc
 
 // ─── Page ───────────────────────────────────────────────────────
 
-export default function LoanDetailPage() {
-  const { id } = useParams<{ id: string }>()
+function LoanDetailPage() {
+  const id = useSearchParams().get('id') ?? ''
   const router = useRouter()
   const qc = useQueryClient()
 
@@ -497,5 +498,14 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
         {children}
       </div>
     </div>
+  )
+}
+
+// static সাইট (Render Static Site): ঠিকানা /loans/detail?id=… — useSearchParams-এর জন্য Suspense লাগে
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <LoanDetailPage />
+    </Suspense>
   )
 }

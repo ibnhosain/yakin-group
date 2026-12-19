@@ -76,7 +76,7 @@ export default function ProjectsPage() {
                 <span className={`px-2 py-0.5 rounded-full text-xs font-semibold font-bengali ${STATUS_COLORS[proj.status] ?? 'bg-gray-100 text-gray-500'}`}>
                   {STATUS_BN[proj.status] ?? proj.status}
                 </span>
-                <Link href={`/projects/${proj.id}`} className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-[#0f2d5e] transition">
+                <Link href={`/projects/detail?id=${proj.id}`} className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-[#0f2d5e] transition">
                   <Eye size={15} />
                 </Link>
               </div>

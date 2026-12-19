@@ -94,7 +94,7 @@ export default function DocumentsPage() {
               </div>
             </div>
             <div className="flex gap-2 mt-3 pt-3 border-t border-gray-50">
-              <Link href={`/documents/${doc.id}`} className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bengali text-gray-600 hover:bg-gray-50 transition">
+              <Link href={`/documents/detail?id=${doc.id}`} className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bengali text-gray-600 hover:bg-gray-50 transition">
                 <Eye size={13} /> দেখুন
               </Link>
               <a href={doc.fileUrl} target="_blank" rel="noreferrer" className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bengali text-gray-600 hover:bg-gray-50 transition">

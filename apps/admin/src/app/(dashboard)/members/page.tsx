@@ -166,7 +166,7 @@ export default function MembersPage() {
                       <button onClick={() => openEdit(m.id)} className="p-1.5 hover:bg-gray-100 rounded-lg inline-flex text-gray-500 hover:text-[#0f2d5e]" title="সম্পাদনা">
                         <Edit2 size={14} />
                       </button>
-                      <Link href={`/members/${m.id}`} className="p-1.5 hover:bg-gray-100 rounded-lg inline-flex text-gray-500 hover:text-[#0f2d5e]" title="বিস্তারিত">
+                      <Link href={`/members/detail?id=${m.id}`} className="p-1.5 hover:bg-gray-100 rounded-lg inline-flex text-gray-500 hover:text-[#0f2d5e]" title="বিস্তারিত">
                         <Eye size={15} />
                       </Link>
                     </div>
