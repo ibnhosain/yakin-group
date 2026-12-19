@@ -159,6 +159,7 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 
 #### 3. Mobile App (Expo)
 - [ ] `apps/mobile/` — সব screen বাকি (শুধু boilerplate আছে)
+- [ ] **`lucide-react-native` (ও `react-native-svg`) package.json-এ নেই** — কয়েকটা পর্দা এটা import করে, তাই app build হবে না; `pnpm --filter @yakin/mobile add lucide-react-native react-native-svg` (২০২৬-১২-১৯-এ ধরা পড়ল)
 - [ ] Login screen
 - [ ] Dashboard screen
 - [ ] Member/Investor portal screens
@@ -250,6 +251,7 @@ PROJECT_STATUS.md          ← এই ফাইল — আপডেট রাখ
 | 2026-11-04 | Schema mismatch fix (businesses/investors/employees), journal entry form |
 | 2026-11-04 | Auto-deploy চালু (render.yaml), PROJECT_STATUS.md তৈরি |
 | 2026-11-04 | PATCH routes (investors/employees/businesses), GET documents/:id, edit modals on detail pages, journal Post button |
+| 2026-12-19 | মেনু বড় ও উজ্জ্বল (লেখা ১৬px সাদা, আইকন আকাশি, বেছে নেওয়া পাতা সোনালি, ভাগের শিরোনাম মোটা সোনালি), মেনুতে "পাসওয়ার্ড বদলান"; মোবাইল app-এ `change-password` পর্দা (প্রোফাইল → নিরাপত্তা), প্রোফাইলের ভূমিকার নাম ঠিক |
 | 2026-12-19 | Admin-এ "পাসওয়ার্ড বদলান" পাতা (`/account/password` — মেনুর নামের পাশে চাবি, উপরের বারের নাম, সেটিংস → নিরাপত্তা); নিয়মের চেকলিস্ট, বদলের পরে নিজে থেকে আবার লগইন; server-এর বার্তা বাংলায় |
 | 2026-12-19 | ঋণের migration (`20261219120000_loans_and_late_status` — loans, loan_products, loan_repayments + HR হাজিরার LATE; schema-য় ছিল, migration ছিল না) |
 | 2026-12-19 | Render Singapore-এ (নতুন নাম yakin-group-api/admin), ডেটাবেস Neon-এ, health check `/health` |

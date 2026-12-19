@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { api, clearTokens } from '@/lib/api'
-import { User, Mail, Phone, Shield, LogOut, ChevronRight, Bell, Info } from 'lucide-react-native'
+import { User, Mail, Phone, Shield, LogOut, ChevronRight, Bell, Info, KeyRound } from 'lucide-react-native'
 
 interface UserProfile {
   id: string
@@ -11,7 +11,9 @@ interface UserProfile {
   fullName: string
   fullNameBn?: string
   phone?: string
-  role: string
+  // /api/auth/me: role = { name, displayName }, roleName = 'super_admin' …
+  role?: { name?: string; displayName?: string } | string
+  roleName?: string
   permissions: string[]
   createdAt: string
 }
@@ -23,6 +25,17 @@ const ROLE_BN: Record<string, string> = {
   ACCOUNTANT: 'হিসাবরক্ষক',
   HR_MANAGER: 'এইচআর ম্যানেজার',
   VIEWER: 'পর্যবেক্ষক',
+  MEMBER: 'সদস্য',
+  INVESTOR: 'বিনিয়োগকারী',
+  EMPLOYEE: 'কর্মী',
+}
+
+// ভূমিকার নাম — আগে role লেখা হিসেবে আসত, এখন object; লেখা হিসেবে দেখানো যায় এমন কিছুই ফেরত দেয়
+function roleLabel(p?: UserProfile): string {
+  if (!p) return '—'
+  const obj = typeof p.role === 'object' ? p.role : undefined
+  const key = (p.roleName ?? obj?.name ?? (typeof p.role === 'string' ? p.role : '')).toUpperCase()
+  return ROLE_BN[key] ?? obj?.displayName ?? key ?? '—'
 }
 
 export default function ProfileScreen() {
@@ -71,7 +84,7 @@ export default function ProfileScreen() {
           <Text style={styles.name}>{profile?.fullNameBn ?? profile?.fullName ?? '—'}</Text>
           <View style={styles.roleBadge}>
             <Shield size={11} color="#0f2d5e" />
-            <Text style={styles.roleText}>{ROLE_BN[profile?.role ?? ''] ?? profile?.role ?? '—'}</Text>
+            <Text style={styles.roleText}>{roleLabel(profile)}</Text>
           </View>
         </View>
 
@@ -95,6 +108,19 @@ export default function ProfileScreen() {
                 </View>
               </View>
             )}
+          </View>
+
+          {/* নিরাপত্তা — পাসওয়ার্ড বদলান */}
+          <Text style={styles.sectionTitle}>নিরাপত্তা</Text>
+          <View style={styles.infoCard}>
+            <TouchableOpacity style={styles.infoRow} onPress={() => router.push('/change-password')}>
+              <View style={[styles.infoIcon, { backgroundColor: '#fdf6e3' }]}><KeyRound size={16} color="#b8862b" /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.infoValue}>পাসওয়ার্ড বদলান</Text>
+                <Text style={styles.infoLabel}>নিজের লগইনের পাসওয়ার্ড</Text>
+              </View>
+              <ChevronRight size={16} color="#94a3b8" />
+            </TouchableOpacity>
           </View>
 
           {/* Permissions */}

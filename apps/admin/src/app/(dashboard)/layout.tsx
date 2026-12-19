@@ -27,6 +27,7 @@ const NAV_ITEMS = [
   { href: '/approvals',      label: 'অনুমোদন',        icon: CheckSquare,     permission: 'approvals:read' },
   { href: '/reports',        label: 'রিপোর্ট',         icon: BarChart2,       permission: 'dashboard:read' },
   { href: '/settings',       label: 'সেটিংস',         icon: Settings,        permission: 'settings:read' },
+  { href: '/account/password', label: 'পাসওয়ার্ড বদলান', icon: KeyRound,      permission: '' },
 ]
 
 // মেনু ভাগ করে — একই ধরনের কাজ পাশাপাশি
@@ -35,7 +36,7 @@ const NAV_GROUPS: { title: string; hrefs: string[] }[] = [
   { title: 'সদস্য ও বিনিয়োগ',     hrefs: ['/members', '/investors', '/loans'] },
   { title: 'ব্যবসা ও সম্পদ',      hrefs: ['/businesses', '/properties', '/projects'] },
   { title: 'অর্থ ও প্রশাসন',      hrefs: ['/accounting', '/hr', '/documents', '/meetings', '/reports'] },
-  { title: 'সিস্টেম',             hrefs: ['/settings'] },
+  { title: 'সিস্টেম',             hrefs: ['/settings', '/account/password'] },
 ]
 
 const ROLE_LABELS: Record<string, string> = {
@@ -86,7 +87,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="flex h-screen overflow-hidden">
       {/* Sidebar */}
       <aside className={`
-        yk-sidebar fixed inset-y-0 left-0 z-50 w-[272px] text-white flex flex-col
+        yk-sidebar fixed inset-y-0 left-0 z-50 w-[288px] text-white flex flex-col
         shadow-[8px_0_40px_-12px_rgba(4,14,36,0.55)]
         transform transition-transform duration-300 ease-in-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -107,7 +108,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <nav className="relative flex-1 overflow-y-auto py-4 px-3">
           {NAV_GROUPS.map((group) => (
             <div key={group.title} className="mb-4">
-              <div className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#e6bf6a]/70 font-bengali">{group.title}</div>
+              <div className="flex items-center gap-2 px-3 mb-2 text-[13px] font-bold tracking-wide text-[#f3d58a] font-bengali">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#e6bf6a] shadow-[0_0_8px_rgba(230,191,106,0.8)]" />
+                {group.title}
+              </div>
               {group.hrefs.map((href) => {
                 const item = NAV_ITEMS.find((n) => n.href === href)
                 if (!item) return null
@@ -119,14 +123,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     href={item.href}
                     onClick={() => setSidebarOpen(false)}
                     className={`
-                      group relative flex items-center gap-3 px-3 py-2.5 rounded-xl mb-0.5 transition-all font-bengali text-[14px]
+                      group relative flex items-center gap-3 px-3 py-[11px] rounded-xl mb-1 transition-all font-bengali text-[16px] leading-tight
                       ${active
-                        ? 'bg-gradient-to-r from-white/[0.16] to-white/[0.04] text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                        : 'text-white/65 hover:bg-white/[0.06] hover:text-white'}
+                        ? 'bg-gradient-to-r from-[#e6bf6a]/30 via-[#e6bf6a]/12 to-transparent text-[#fff4d4] font-bold ring-1 ring-inset ring-[#e6bf6a]/35 shadow-[0_6px_18px_-8px_rgba(230,191,106,0.55)]'
+                        : 'text-white/90 font-medium hover:bg-white/[0.08] hover:text-white'}
                     `}
                   >
-                    {active && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-[3px] rounded-r-full bg-gradient-to-b from-[#f7dc92] to-[#c99536]" />}
-                    <Icon size={17} className={`flex-shrink-0 transition-colors ${active ? 'text-[#e6bf6a]' : 'text-white/55 group-hover:text-white/90'}`} />
+                    {active && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-7 w-[4px] rounded-r-full bg-gradient-to-b from-[#f7dc92] to-[#c99536]" />}
+                    <Icon size={19} strokeWidth={active ? 2.4 : 2} className={`flex-shrink-0 transition-colors ${active ? 'text-[#f3d58a]' : 'text-[#8fbaf3] group-hover:text-white'}`} />
                     {item.label}
                   </Link>
                 )
@@ -186,7 +190,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </button>
           <LogoMark size={30} className="lg:hidden flex-shrink-0" />
           <div className="min-w-0">
-            <div className="text-[15px] font-semibold text-[#0b1f45] font-bengali truncate leading-tight">{current?.label ?? (pathname.startsWith('/account') ? 'আমার অ্যাকাউন্ট' : 'ইয়াকিন গ্রুপ')}</div>
+            <div className="text-[17px] font-bold text-[#0b1f45] font-bengali truncate leading-tight">{current?.label ?? (pathname.startsWith('/account') ? 'আমার অ্যাকাউন্ট' : 'ইয়াকিন গ্রুপ')}</div>
             <div className="text-[11.5px] text-gray-500 font-bengali truncate leading-tight hidden sm:block">{today}</div>
           </div>
           <div className="flex-1" />
