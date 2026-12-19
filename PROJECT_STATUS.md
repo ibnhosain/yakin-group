@@ -1,7 +1,7 @@
 # Yakin Group — Project Status & Handoff
 
 > এই ফাইল প্রতিটি কাজের শেষে আপডেট করতে হবে।  
-> Last updated: 2026-11-04 (session 4 — সব কাজ সম্পন্ন)
+> Last updated: 2026-12-19 (লোগো ও প্রিমিয়াম নকশা)
 
 ---
 
@@ -183,6 +183,19 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 
 ---
 
+## ডিজাইন ও লোগো (২০২৬-১২-১৯)
+
+- **লোগো:** নীল ষড়ভুজ (আস্থা), সোনালি কিনারা, ভাঁজ-করা সোনালি "Y" (একতা ও উন্নতি), ওপরে চার কোণা তারা ("ইয়াকিন" = দৃঢ় বিশ্বাস)।
+  - Admin-এ component: `apps/admin/src/components/brand/Logo.tsx` — `LogoMark` (শুধু চিহ্ন) ও `Logo` (চিহ্ন + YAKIN GROUP + বাংলা নাম; `tone` light/dark)
+  - ফাইল: `apps/admin/public/brand/` (yakin-mark.svg/png, yakin-logo.png, yakin-logo-white.png), `icon.svg`, `icon-192/512.png`, `apple-touch-icon.png`
+  - মোবাইল: `apps/mobile/assets/` — icon, adaptive-icon, splash, favicon, notification-icon, logo-mark (আগে ফোল্ডার খালি ছিল)
+- **রং:** গাঢ় নীল `#0b2350`/`#0f2d5e`, সোনালি `#c99536`/`#e6bf6a`, সবুজ `#0d7c5f`; ইংরেজি নাম `Cinzel` ফন্টে (`font-brand`), বাংলা Hind Siliguri।
+- **সব পাতায় একসাথে:** `globals.css`-এর "প্রিমিয়াম ছোঁয়া" অংশ — সাদা কার্ডে (`bg-white rounded-xl border`) নরম ছায়া, নীল বোতামে (`bg-[#0f2d5e]`) আভা, ছকের মাথা, লেখার ঘর, পপ-আপের ঝাপসা পেছন। নতুন পাতাতেও একই class দিলে একই চেহারা।
+- **মেনু:** ভাগ করে (প্রধান · সদস্য ও বিনিয়োগ · ব্যবসা ও সম্পদ · অর্থ ও প্রশাসন · সিস্টেম), নিচে ব্যবহারকারীর নাম ও পদ (`GET /api/auth/me`), উপরের বারে পাতার নাম ও তারিখ।
+- `GET /api/auth/me` আগে সবসময় 500 দিত (Prisma-তে `include` ও `select` একসাথে) — ঠিক করা, এখন `roleName` ও `permissions`-ও দেয়।
+
+---
+
 ## গুরুত্বপূর্ণ নিয়ম (ভুলবেন না)
 
 | বিষয় | নিয়ম |
@@ -228,3 +241,4 @@ PROJECT_STATUS.md          ← এই ফাইল — আপডেট রাখ
 | 2026-11-04 | Schema mismatch fix (businesses/investors/employees), journal entry form |
 | 2026-11-04 | Auto-deploy চালু (render.yaml), PROJECT_STATUS.md তৈরি |
 | 2026-11-04 | PATCH routes (investors/employees/businesses), GET documents/:id, edit modals on detail pages, journal Post button |
+| 2026-12-19 | লোগো, প্রিমিয়াম নকশা (login, মেনু, উপরের বার, ড্যাশবোর্ড, সব পাতার কার্ড/বোতাম/ছক), মোবাইলের আইকন ও splash, `/api/auth/me` ঠিক |

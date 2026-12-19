@@ -2,18 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ইয়াকিন গ্রুপ — রং লোগো থেকে: গাঢ় নীল (আস্থা), সোনালি (মর্যাদা), সবুজ (উন্নতি) */
 :root {
-  --navy:   #0f2d5e;
-  --emerald: #0d7c5f;
-  --gold:   #c9902a;
-  --bg:     #f8f9fb;
-  --surface: #ffffff;
+  --navy:     #0f2d5e;
+  --navy-900: #0b1f45;
+  --navy-950: #071838;
+  --emerald:  #0d7c5f;
+  --gold:     #c9902a;
+  --gold-soft:#e6bf6a;
+  --bg:       #f4f6fa;
+  --surface:  #ffffff;
+  --line:     #e7ebf2;
+  --ink:      #0b1f45;
+  --muted:    #5b6780;
+  --shadow-card: 0 1px 2px rgba(11, 31, 69, 0.04), 0 4px 16px -6px rgba(11, 31, 69, 0.08);
+  --shadow-lift: 0 2px 4px rgba(11, 31, 69, 0.05), 0 14px 32px -12px rgba(11, 31, 69, 0.22);
 }
 
 @layer base {
   * { box-sizing: border-box; margin: 0; }
-  body { background-color: var(--bg); color: #0e1523; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(1200px 420px at 85% -120px, rgba(201, 144, 42, 0.07), transparent 70%),
+      radial-gradient(900px 380px at 10% -140px, rgba(15, 45, 94, 0.07), transparent 70%);
+    background-attachment: fixed;
+    color: var(--ink);
+  }
   .dark body { background-color: #0a0f1a; color: #e8edf5; }
+  ::selection { background: rgba(201, 144, 42, 0.28); }
 
   /* Bengali text rendering */
   [lang="bn"], .bn {
@@ -27,8 +44,103 @@
   .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 
+/* ---------- প্রিমিয়াম ছোঁয়া — সব পাতায় একসাথে ----------
+   পাতাগুলো Tailwind-এর একই ধাঁচের class ব্যবহার করে (সাদা কার্ড, নীল বোতাম, ছকের মাথা …), তাই এখানে এক জায়গা থেকেই
+   ছায়া, কিনারা, বোতামের আভা বসে। নতুন পাতাতেও একই class দিলে একই চেহারা পাবে। */
+
+/* কার্ড: নরম ছায়া, হালকা কিনারা */
+.bg-white.rounded-xl.border,
+.bg-white.rounded-2xl.border,
+.bg-white.rounded-lg.border {
+  border-color: var(--line);
+  box-shadow: var(--shadow-card);
+}
+a.bg-white.rounded-xl.border:hover,
+a.bg-white.rounded-2xl.border:hover {
+  box-shadow: var(--shadow-lift);
+  border-color: #d9e0ec;
+}
+
+/* প্রধান বোতাম (নীল): গভীর আভা ও আলো */
+button.bg-\[\#0f2d5e\],
+a.bg-\[\#0f2d5e\] {
+  background-image: linear-gradient(135deg, #1a4a8f 0%, #0f2d5e 55%, #0b2350 100%);
+  box-shadow: 0 6px 16px -8px rgba(11, 35, 80, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+button.bg-\[\#0f2d5e\]:hover:not(:disabled),
+a.bg-\[\#0f2d5e\]:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 10px 22px -10px rgba(11, 35, 80, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+button.bg-\[\#0f2d5e\]:active:not(:disabled),
+a.bg-\[\#0f2d5e\]:active { transform: translateY(1px); }
+
+/* ছকের মাথা ও সারি */
+thead tr.bg-gray-50 {
+  background: linear-gradient(180deg, #f8f9fc 0%, #f1f4f9 100%);
+}
+thead tr.bg-gray-50 th { color: #4b5a75; letter-spacing: 0.02em; }
+tbody tr { transition: background-color 0.15s ease; }
+tbody tr:hover { background-color: #f7f9fd; }
+
+/* লেখার ঘর */
+input.border-gray-200,
+select.border-gray-200,
+textarea.border-gray-200 {
+  border-color: #dfe4ee;
+  background-color: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input.border-gray-200:hover,
+select.border-gray-200:hover,
+textarea.border-gray-200:hover { border-color: #c8d1e1; }
+
+/* পপ-আপের পেছনটা ঝাপসা */
+.fixed.inset-0.bg-black\/40,
+.fixed.inset-0.bg-black\/50 {
+  background-color: rgba(7, 24, 56, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+/* পাতা খোলার মৃদু অ্যানিমেশন */
+@keyframes yk-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.yk-page-in { animation: yk-page-in 0.35s ease both; }
+
+/* বাঁ পাশের মেনু — গাঢ় নীল, কোণে সোনালি আভা, হালকা জ্যামিতিক নকশা */
+.yk-sidebar {
+  background:
+    radial-gradient(520px 260px at -40px -60px, rgba(230, 191, 106, 0.16), transparent 65%),
+    radial-gradient(420px 320px at 120% 110%, rgba(27, 74, 143, 0.55), transparent 70%),
+    linear-gradient(180deg, #0d2a5a 0%, #0a2149 45%, #071838 100%);
+}
+.yk-sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image:
+    linear-gradient(30deg, #fff 12%, transparent 12.5%, transparent 87%, #fff 87.5%, #fff),
+    linear-gradient(150deg, #fff 12%, transparent 12.5%, transparent 87%, #fff 87.5%, #fff),
+    linear-gradient(30deg, #fff 12%, transparent 12.5%, transparent 87%, #fff 87.5%, #fff),
+    linear-gradient(150deg, #fff 12%, transparent 12.5%, transparent 87%, #fff 87.5%, #fff);
+  background-size: 40px 70px;
+  background-position: 0 0, 0 0, 20px 35px, 20px 35px;
+}
+.yk-sidebar nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); }
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-page-in { animation: none; }
+  * { transition: none !important; }
+}
+
 /* Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(15, 45, 94, 0.2); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(15, 45, 94, 0.4); }
+::-webkit-scrollbar-thumb { background: rgba(15, 45, 94, 0.18); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(15, 45, 94, 0.35); }

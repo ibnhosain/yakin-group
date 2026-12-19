@@ -4,8 +4,8 @@
   "description": "Yakin Group Business Management System",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#f8f9fb",
-  "theme_color": "#0f2d5e",
+  "background_color": "#0b2350",
+  "theme_color": "#0b2350",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -19,6 +19,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

@@ -2,11 +2,13 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { isAuthenticated, logout } from '@/lib/auth'
+import { useQuery } from '@tanstack/react-query'
+import { getMe, isAuthenticated, logout } from '@/lib/auth'
+import { Logo, LogoMark } from '@/components/brand/Logo'
 import {
   LayoutDashboard, Users, TrendingUp, Building2, MapPin, FolderKanban,
   Calculator, UserCheck, FileText, Bell, CalendarDays, CheckSquare,
-  Settings, LogOut, Menu, X, ChevronDown, BarChart2, Landmark
+  Settings, LogOut, Menu, X, BarChart2, Landmark
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -27,15 +29,52 @@ const NAV_ITEMS = [
   { href: '/settings',       label: 'সেটিংস',         icon: Settings,        permission: 'settings:read' },
 ]
 
+// মেনু ভাগ করে — একই ধরনের কাজ পাশাপাশি
+const NAV_GROUPS: { title: string; hrefs: string[] }[] = [
+  { title: 'প্রধান',              hrefs: ['/dashboard', '/approvals', '/notifications'] },
+  { title: 'সদস্য ও বিনিয়োগ',     hrefs: ['/members', '/investors', '/loans'] },
+  { title: 'ব্যবসা ও সম্পদ',      hrefs: ['/businesses', '/properties', '/projects'] },
+  { title: 'অর্থ ও প্রশাসন',      hrefs: ['/accounting', '/hr', '/documents', '/meetings', '/reports'] },
+  { title: 'সিস্টেম',             hrefs: ['/settings'] },
+]
+
+const ROLE_LABELS: Record<string, string> = {
+  super_admin: 'সুপার অ্যাডমিন',
+  admin: 'অ্যাডমিন',
+  member: 'সদস্য',
+  investor: 'বিনিয়োগকারী',
+  employee: 'কর্মী',
+}
+
+const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/')
+
+function initials(name?: string | null) {
+  if (!name) return 'ই'
+  const parts = name.trim().split(/\s+/)
+  return (parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [today, setToday] = useState('')
 
   useEffect(() => {
     if (!isAuthenticated()) router.push('/login')
   }, [router])
+
+  // তারিখ browser-এ বসে (server-এর সাথে মিল না থাকলে hydration-এর ভুল হতো)
+  useEffect(() => {
+    setToday(new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
+  }, [])
+
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: getMe, staleTime: 5 * 60 * 1000, retry: false })
+  const name = me?.fullNameBn || me?.fullName
+  const role = me ? ROLE_LABELS[me.roleName] ?? me.roleName : ''
+
+  const current = NAV_ITEMS.find((item) => isActive(pathname, item.href))
 
   const handleLogout = async () => {
     setLoggingOut(true)
@@ -44,90 +83,128 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex h-screen bg-[#f8f9fb] overflow-hidden">
+    <div className="flex h-screen overflow-hidden">
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-[#0f2d5e] text-white flex flex-col
+        yk-sidebar fixed inset-y-0 left-0 z-50 w-[272px] text-white flex flex-col
+        shadow-[8px_0_40px_-12px_rgba(4,14,36,0.55)]
         transform transition-transform duration-300 ease-in-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
         lg:relative lg:translate-x-0
       `}>
         {/* Logo */}
-        <div className="flex items-center justify-between p-5 border-b border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center">
-              <span className="text-white font-bold text-lg">ই</span>
-            </div>
-            <div>
-              <div className="font-bold text-sm leading-none font-bengali">ইয়াকিন গ্রুপ</div>
-              <div className="text-xs text-white/50 mt-0.5">Management System</div>
-            </div>
-          </div>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-white/60 hover:text-white">
+        <div className="relative flex items-center justify-between px-5 pt-6 pb-5">
+          <Link href="/dashboard" onClick={() => setSidebarOpen(false)} aria-label="ড্যাশবোর্ড">
+            <Logo tone="dark" size="sm" />
+          </Link>
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-white/60 hover:text-white" aria-label="মেনু বন্ধ">
             <X size={20} />
           </button>
         </div>
+        <div className="relative mx-5 h-px bg-gradient-to-r from-transparent via-[#e6bf6a]/40 to-transparent" />
 
         {/* Nav */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon
-            const active = pathname === item.href || pathname.startsWith(item.href + '/')
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-lg mb-0.5 transition-colors font-bengali text-sm
-                  ${active ? 'bg-white/15 text-white font-medium' : 'text-white/65 hover:bg-white/08 hover:text-white'}
-                `}
-              >
-                <Icon size={17} className="flex-shrink-0" />
-                {item.label}
-              </Link>
-            )
-          })}
+        <nav className="relative flex-1 overflow-y-auto py-4 px-3">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.title} className="mb-4">
+              <div className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#e6bf6a]/70 font-bengali">{group.title}</div>
+              {group.hrefs.map((href) => {
+                const item = NAV_ITEMS.find((n) => n.href === href)
+                if (!item) return null
+                const Icon = item.icon
+                const active = isActive(pathname, item.href)
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setSidebarOpen(false)}
+                    className={`
+                      group relative flex items-center gap-3 px-3 py-2.5 rounded-xl mb-0.5 transition-all font-bengali text-[14px]
+                      ${active
+                        ? 'bg-gradient-to-r from-white/[0.16] to-white/[0.04] text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                        : 'text-white/65 hover:bg-white/[0.06] hover:text-white'}
+                    `}
+                  >
+                    {active && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-[3px] rounded-r-full bg-gradient-to-b from-[#f7dc92] to-[#c99536]" />}
+                    <Icon size={17} className={`flex-shrink-0 transition-colors ${active ? 'text-[#e6bf6a]' : 'text-white/55 group-hover:text-white/90'}`} />
+                    {item.label}
+                  </Link>
+                )
+              })}
+            </div>
+          ))}
         </nav>
 
-        {/* Logout */}
-        <div className="p-3 border-t border-white/10">
-          <button
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg w-full text-white/65 hover:bg-red-500/20 hover:text-red-300 transition-colors font-bengali text-sm"
-          >
-            <LogOut size={17} />
-            {loggingOut ? 'অপেক্ষা করুন...' : 'লগআউট'}
-          </button>
+        {/* User + Logout */}
+        <div className="relative p-3">
+          <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.06] border border-white/[0.08]">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#f7dc92] via-[#e0b04f] to-[#a8721a] text-[#0b1f45] font-bold flex items-center justify-center text-sm flex-shrink-0 font-bengali">
+              {initials(name)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold truncate font-bengali">{name ?? '…'}</div>
+              <div className="text-[11px] text-white/55 truncate font-bengali">{role}</div>
+            </div>
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              title="লগআউট"
+              aria-label="লগআউট"
+              className="p-2 rounded-lg text-white/60 hover:bg-red-500/20 hover:text-red-300 transition-colors disabled:opacity-50"
+            >
+              <LogOut size={17} />
+            </button>
+          </div>
+          <p className="mt-2.5 text-center text-[10.5px] text-white/35 tracking-wide">© {new Date().getFullYear()} Yakin Group</p>
         </div>
       </aside>
 
       {/* Overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 z-40 bg-[#071838]/50 backdrop-blur-[2px] lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top bar */}
-        <header className="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3 flex-shrink-0">
+        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-[#e7ebf2] px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-3 flex-shrink-0">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-2 rounded-lg hover:bg-gray-100 text-gray-600"
+            className="lg:hidden p-2 -ml-2 rounded-lg hover:bg-gray-100 text-gray-600"
+            aria-label="মেনু খুলুন"
           >
             <Menu size={20} />
           </button>
+          <LogoMark size={30} className="lg:hidden flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[15px] font-semibold text-[#0b1f45] font-bengali truncate leading-tight">{current?.label ?? 'ইয়াকিন গ্রুপ'}</div>
+            <div className="text-[11.5px] text-gray-500 font-bengali truncate leading-tight hidden sm:block">{today}</div>
+          </div>
           <div className="flex-1" />
-          <button className="relative p-2 rounded-lg hover:bg-gray-100 text-gray-600">
+          <Link
+            href="/notifications"
+            className="relative p-2.5 rounded-xl hover:bg-[#f1f4f9] text-gray-600 transition-colors"
+            aria-label="বিজ্ঞপ্তি"
+          >
             <Bell size={18} />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
-          </button>
+            <span className="absolute top-2 right-2 w-2 h-2 bg-[#c99536] rounded-full ring-2 ring-white" />
+          </Link>
+          <div className="hidden sm:flex items-center gap-2.5 pl-3 ml-1 border-l border-[#e7ebf2]">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1a4a8f] to-[#0b2350] text-white font-semibold flex items-center justify-center text-sm font-bengali shadow-card">
+              {initials(name)}
+            </div>
+            <div className="leading-tight">
+              <div className="text-sm font-semibold text-[#0b1f45] font-bengali">{name ?? '…'}</div>
+              <div className="text-[11px] text-gray-500 font-bengali">{role}</div>
+            </div>
+          </div>
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6">
-          {children}
+        <main className="flex-1 overflow-y-auto">
+          <div key={pathname} className="yk-page-in max-w-[1440px] mx-auto p-4 sm:p-6 lg:p-8">
+            {children}
+          </div>
         </main>
       </div>
     </div>

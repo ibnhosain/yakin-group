@@ -170,11 +170,11 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.get('/me', { preHandler: [authenticate] }, async (request: FastifyRequest, reply: FastifyReply) => {
     const user = await fastify.prisma.user.findUnique({
       where: { id: request.user.sub },
-      include: { role: true },
       select: { id: true, email: true, phone: true, fullName: true, fullNameBn: true, avatarUrl: true, roleId: true, isActive: true, twoFactorEnabled: true, role: { select: { name: true, displayName: true, displayNameEn: true, permissions: true } } }
     })
     if (!user) return sendError(reply, 'User not found', 'ব্যবহারকারী পাওয়া যায়নি', 404)
-    return sendSuccess(reply, user)
+    // AuthUser-এর মতো roleName ও permissions উপরেও (app এগুলোই পড়ে)
+    return sendSuccess(reply, { ...user, roleName: user.role.name, permissions: user.role.permissions })
   })
 
   // POST /api/auth/change-password

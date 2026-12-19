@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert
+  KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert, Image
 } from 'react-native'
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -39,10 +39,11 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <LinearGradient colors={['#0f2d5e', '#1a4a8a']} style={styles.header}>
-        <View style={styles.logoCircle}>
-          <Text style={styles.logoText}>ই</Text>
-        </View>
+      <LinearGradient colors={['#1a4a8f', '#0d2a5a', '#071838']} style={styles.header}>
+        {/* লোগো — assets/logo-mark.png (admin-এর public/brand-এর একই নকশা) */}
+        <Image source={require('../../../assets/logo-mark.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="ইয়াকিন গ্রুপের লোগো" />
+        <Text style={styles.brand}>YAKIN <Text style={styles.brandGold}>GROUP</Text></Text>
+        <View style={styles.rule} />
         <Text style={styles.appName}>ইয়াকিন গ্রুপ</Text>
         <Text style={styles.appSub}>ব্যবসা ব্যবস্থাপনা সিস্টেম</Text>
       </LinearGradient>
@@ -103,9 +104,11 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   header: { paddingTop: 80, paddingBottom: 40, alignItems: 'center' },
-  logoCircle: { width: 72, height: 72, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
-  logoText: { color: '#fff', fontSize: 32, fontWeight: '800' },
-  appName: { color: '#fff', fontSize: 22, fontWeight: '700', marginBottom: 4 },
+  logo: { width: 92, height: 92, marginBottom: 16 },
+  brand: { color: '#fff', fontSize: 22, fontWeight: '700', letterSpacing: 4 },
+  brandGold: { color: '#e6bf6a', fontWeight: '600' },
+  rule: { width: 140, height: 1, backgroundColor: 'rgba(230,191,106,0.55)', marginVertical: 10 },
+  appName: { color: 'rgba(255,255,255,0.85)', fontSize: 17, fontWeight: '600', marginBottom: 4 },
   appSub: { color: 'rgba(255,255,255,0.65)', fontSize: 13 },
   body: { flex: 1, backgroundColor: '#f8f9fb' },
   bodyContent: { padding: 24 },
