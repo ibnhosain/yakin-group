@@ -49,6 +49,10 @@ Admin login: `admin@yakingroup.com` / `Admin@12345`
 - Admin URL: `https://yakin-group-admin.onrender.com` (আগে `yakin-admin`)
 - Database: **Neon** (Singapore) — `DATABASE_URL` Render dashboard-এ (render.yaml-এ `sync: false`), Neon-এর **pooling ছাড়া** ঠিকানা
   (Prisma migrate-এর জন্য)। Render-এর ফ্রি ডেটাবেস ৩০ দিনে মুছে যায় — আগেরটা (`yakin-db`) এভাবেই গেছে।
+- Neon project: **yakin-group** (`small-moon-86308945`, org `org-winter-mountain-79006775`, branch `production`, Postgres 18) — `neon init` দিয়ে জোড়া, ID `.neon`-এ (git-এ নয়)।
+  নিজের কম্পিউটারের `.env`-এ `DATABASE_URL` আগের মতো embedded Postgres; Neon-এর ঠিকানা `NEON_DATABASE_URL` (pooled) ও `NEON_DATABASE_URL_UNPOOLED` (Render-এ এটাই)।
+  **সাবধান:** `neon env pull` বা `neon checkout` চালালে `.env`-এর `DATABASE_URL` Neon-এরটায় বদলে যায়।
+- Claude Code-এ Neon plugin (`neon-postgres@neon`, user scope) — Neon skills ও MCP server (`https://mcp.neon.tech/mcp`, OAuth)।
 - প্রথম admin-এর password: Render → yakin-group-api → Environment → `SEED_ADMIN_PASSWORD`
 - মোবাইল app: `EXPO_PUBLIC_API_URL=https://yakin-group-api.onrender.com`
 
