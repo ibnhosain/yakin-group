@@ -2,7 +2,8 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { Settings, Building2, Users, Bell, Shield, Database, Save } from 'lucide-react'
+import { Settings, Building2, Users, Bell, Shield, Database, Save, KeyRound } from 'lucide-react'
+import Link from 'next/link'
 
 interface SystemSetting {
   key: string; value: string; description?: string; group: string
@@ -158,6 +159,18 @@ export default function SettingsPage() {
 
           {tab === 'security' && (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[#e7ebf2] bg-gradient-to-r from-[#f7f9fd] to-white">
+                <div className="flex items-center gap-3">
+                  <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1a4a8f] to-[#0b2350] text-[#e6bf6a] flex items-center justify-center"><KeyRound size={18} /></span>
+                  <div>
+                    <div className="text-sm font-semibold text-[#0b1f45] font-bengali">আপনার পাসওয়ার্ড</div>
+                    <div className="text-xs text-gray-500 font-bengali">নিজের লগইনের পাসওয়ার্ড বদলান</div>
+                  </div>
+                </div>
+                <Link href="/account/password" className="inline-flex items-center gap-2 px-4 py-2 bg-[#0f2d5e] text-white rounded-lg text-sm font-medium font-bengali transition">
+                  <KeyRound size={15} /> পাসওয়ার্ড বদলান
+                </Link>
+              </div>
               <h2 className="text-base font-semibold text-[#0e1523] font-bengali">নিরাপত্তা সেটিংস</h2>
               {[
                 { key: 'session_timeout', label: 'সেশন টাইমআউট (মিনিট)', type: 'number' },

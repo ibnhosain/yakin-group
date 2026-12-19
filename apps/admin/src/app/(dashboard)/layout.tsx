@@ -8,7 +8,7 @@ import { Logo, LogoMark } from '@/components/brand/Logo'
 import {
   LayoutDashboard, Users, TrendingUp, Building2, MapPin, FolderKanban,
   Calculator, UserCheck, FileText, Bell, CalendarDays, CheckSquare,
-  Settings, LogOut, Menu, X, BarChart2, Landmark
+  Settings, LogOut, Menu, X, BarChart2, Landmark, KeyRound
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -145,6 +145,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <div className="text-sm font-semibold truncate font-bengali">{name ?? '…'}</div>
               <div className="text-[11px] text-white/55 truncate font-bengali">{role}</div>
             </div>
+            <Link
+              href="/account/password"
+              onClick={() => setSidebarOpen(false)}
+              title="পাসওয়ার্ড বদলান"
+              aria-label="পাসওয়ার্ড বদলান"
+              className="p-2 rounded-lg text-white/60 hover:bg-white/10 hover:text-[#e6bf6a] transition-colors"
+            >
+              <KeyRound size={17} />
+            </Link>
             <button
               onClick={handleLogout}
               disabled={loggingOut}
@@ -177,7 +186,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </button>
           <LogoMark size={30} className="lg:hidden flex-shrink-0" />
           <div className="min-w-0">
-            <div className="text-[15px] font-semibold text-[#0b1f45] font-bengali truncate leading-tight">{current?.label ?? 'ইয়াকিন গ্রুপ'}</div>
+            <div className="text-[15px] font-semibold text-[#0b1f45] font-bengali truncate leading-tight">{current?.label ?? (pathname.startsWith('/account') ? 'আমার অ্যাকাউন্ট' : 'ইয়াকিন গ্রুপ')}</div>
             <div className="text-[11.5px] text-gray-500 font-bengali truncate leading-tight hidden sm:block">{today}</div>
           </div>
           <div className="flex-1" />
@@ -189,7 +198,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Bell size={18} />
             <span className="absolute top-2 right-2 w-2 h-2 bg-[#c99536] rounded-full ring-2 ring-white" />
           </Link>
-          <div className="hidden sm:flex items-center gap-2.5 pl-3 ml-1 border-l border-[#e7ebf2]">
+          <Link href="/account/password" title="পাসওয়ার্ড বদলান" className="hidden sm:flex items-center gap-2.5 pl-3 ml-1 border-l border-[#e7ebf2] rounded-r-xl hover:opacity-90">
             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1a4a8f] to-[#0b2350] text-white font-semibold flex items-center justify-center text-sm font-bengali shadow-card">
               {initials(name)}
             </div>
@@ -197,7 +206,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <div className="text-sm font-semibold text-[#0b1f45] font-bengali">{name ?? '…'}</div>
               <div className="text-[11px] text-gray-500 font-bengali">{role}</div>
             </div>
-          </div>
+          </Link>
         </header>
 
         {/* Page content */}

@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -30,6 +30,12 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  // পাসওয়ার্ড বদলের পরে এখানে পাঠালে (?changed=1) বার্তা — useSearchParams নয়, কারণ তাতে Suspense লাগে
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('changed') === '1') setNotice('পাসওয়ার্ড বদলানো হয়েছে — নতুন পাসওয়ার্ড দিয়ে লগইন করুন।')
+  }, [])
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -93,6 +99,9 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold text-[#0b1f45] font-bengali">স্বাগতম</h1>
           <p className="text-sm text-[#5b6780] mt-1 mb-7 font-bengali">আপনার অ্যাকাউন্টে লগইন করুন</p>
 
+          {notice && !error && (
+            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-sm font-bengali" role="status">{notice}</div>
+          )}
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm font-bengali">
               {error}

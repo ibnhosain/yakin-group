@@ -18,11 +18,12 @@ const refreshSchema = z.object({
   refreshToken: z.string().min(1),
 })
 
+// নিয়ম admin-এর "পাসওয়ার্ড বদলান" পাতার চেকলিস্টের সাথে হুবহু মেলানো (apps/admin/src/app/(dashboard)/account/password)
 const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1),
-  newPassword: z.string().min(8).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/,
-    'Password must contain uppercase, lowercase, number, and special character'),
-})
+  currentPassword: z.string().min(1, 'বর্তমান পাসওয়ার্ড দিন'),
+  newPassword: z.string().min(8, 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে').max(128, 'পাসওয়ার্ড অনেক লম্বা').regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/,
+    'পাসওয়ার্ডে বড় হাতের অক্ষর, ছোট হাতের অক্ষর, সংখ্যা ও একটা চিহ্ন (@ $ ! % * ? &) থাকতে হবে'),
+}).refine((d) => d.newPassword !== d.currentPassword, { message: 'নতুন পাসওয়ার্ড আগেরটার মতো হতে পারবে না', path: ['newPassword'] })
 
 const setup2FASchema = z.object({
   totpCode: z.string().length(6),
